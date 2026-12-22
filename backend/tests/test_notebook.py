@@ -61,9 +61,11 @@ def test_runaway_cell_and_memory(nb):
     assert run("1 + 1")["ok"]  # restarts by itself
 
 
-def test_lock_removes_everything_a_notebook_wrote(nb):
-    run, p, sid = nb
+def test_lock_removes_everything_a_notebook_wrote(project):
+    p = project["silv2"]
+    sid = p.unlock(project["raw"])
     assert (SHM / sid).exists()
-    assert run("os = __import__('os')\nos.makedirs('/out/a/b')\ndf.to_csv('/out/a/b/copy.csv')\nos.chmod('/out/a/b', 0)\nos.chmod('/out/a', 0o500)")["ok"]
+    code = "os = __import__('os')\nos.makedirs('/out/a/b')\ndf.to_csv('/out/a/b/copy.csv')\nos.chmod('/out/a/b', 0)\nos.chmod('/out/a', 0o500)"
+    assert p.post(f"/sessions/{sid}/cells/run", {"code": code})["ok"]
     p.call("DELETE", f"/sessions/{sid}")
     assert not (SHM / sid).exists()
