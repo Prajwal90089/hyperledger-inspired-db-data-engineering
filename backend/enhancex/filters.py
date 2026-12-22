@@ -334,6 +334,15 @@ def run(filter_id: str, params: dict, df: pd.DataFrame) -> tuple[pd.DataFrame, s
     return after, code, clean
 
 
+def _changed(b: pd.Series, a: pd.Series) -> pd.Series:
+    both_missing = b.isna() & a.isna()
+    if b.dtype == a.dtype and b.dtype != object:
+        same = b == a
+    else:  # the type changed, so compare what a person would see
+        same = b.astype("str") == a.astype("str")
+    return ~(both_missing | same.fillna(False).astype(bool))
+
+
 def compare(before: pd.DataFrame, after: pd.DataFrame, chosen=()) -> dict:
     """What a step did: counts, sample rows and chart data."""
     shared = [c for c in before.columns if c in after.columns]
@@ -341,7 +350,7 @@ def compare(before: pd.DataFrame, after: pd.DataFrame, chosen=()) -> dict:
     removed_cols = [c for c in before.columns if c not in after.columns]
     kept = before.index.intersection(after.index)
     b, a = before.loc[kept, shared], after.loc[kept, shared]
-    changed = pd.DataFrame({c: ~((b[c].astype("object").isna() & a[c].astype("object").isna()) | (b[c].astype("str") == a[c].astype("str")).fillna(False)) for c in shared}, index=kept)
+    changed = pd.DataFrame({c: _changed(b[c], a[c]) for c in shared}, index=kept)
     changed_cols = [c for c in shared if changed[c].any()]
     changed_rows = changed.any(axis=1) if shared else pd.Series(False, index=kept)
     removed = before.index.difference(after.index)

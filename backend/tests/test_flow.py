@@ -94,7 +94,9 @@ def test_full_flow(project):
     o = gold.get(f"/sessions/{gs}/features")
     assert o["correlation"] and {t["task"] for t in o["targets"]} == {"linear", "logistic"}
     lin = gold.post(f"/sessions/{gs}/features/suggest", {"target": "price", "task": "linear", "k": 2})
-    assert "size" in lin["sets"][0]["columns"] and lin["sets"][0]["score"] > 0.8
+    # `sold` was worked out from the price, so it must not be suggested. Without it, the noise in the data limits R² to about 0.74.
+    assert [x["column"] for x in lin["leakage"]] == ["sold"] and all("sold" not in s["columns"] for s in lin["sets"])
+    assert "size" in lin["sets"][0]["columns"] and 0.65 < lin["sets"][0]["score"] < 0.85
     gold.post(f"/sessions/{gs}/features/suggest", {"target": "sold", "task": "logistic"})
     final = gold.post(f"/sessions/{gs}/save", {"category": "final", "name": "house_prices", "tag": "Linear Regression", "columns": [*lin["sets"][0]["columns"], "price"]}, 201)["id"]
     d = dataset(gold, w, final)

@@ -1,0 +1,22 @@
+[Unit]
+Description=EnhanceX worker (mail and blockchain)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=enhancex
+Group=enhancex
+WorkingDirectory=/opt/enhancex/backend
+EnvironmentFile=/etc/enhancex/enhancex.env
+ExecStart=/opt/enhancex/backend/.venv/bin/enhancex-worker
+Restart=always
+RestartSec=5
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/enhancex
+
+[Install]
+WantedBy=multi-user.target

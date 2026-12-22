@@ -68,3 +68,31 @@ def test_kms_vault():
         assert b"k" * 32 not in blob and m.unseal(blob, "dataset:1") == b"k" * 32
         with pytest.raises(Exception):  # noqa: B017 - moto and KMS raise different types
             m.unseal(blob, "dataset:2")
+
+
+def test_assistant_failures_do_not_stop_work(project, claude, monkeypatch):
+    import anthropic
+    import httpx2
+
+    from enhancex import ai
+
+    w, request = project, httpx2.Request("POST", "https://api.anthropic.com")
+    silver = w["silv"]
+    sid = silver.unlock(w["raw"])
+    w["acme"].call("PUT", "/ai-settings", json={"enabled": True, "monthly_token_limit": 1000})
+
+    def answer(result):
+        def create(**_):
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        monkeypatch.setattr(ai, "client", lambda: SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create))))
+
+    refused = SimpleNamespace(stop_reason="refusal", model="m", usage=SimpleNamespace(input_tokens=1, output_tokens=0), content=[])
+    for result, status in ((anthropic.APITimeoutError(request=request), 503), (anthropic.APIConnectionError(request=request), 503),
+                           (anthropic.InternalServerError("down", response=httpx2.Response(500, request=request), body=None), 502),
+                           (anthropic.RateLimitError("busy", response=httpx2.Response(429, request=request), body=None), 429), (refused, 502)):
+        answer(result)
+        silver.post(f"/sessions/{sid}/ai/chat", {"question": "hello"}, status)
+    silver.post(f"/sessions/{sid}/filters/apply", {"filter": "remove_duplicates", "params": {}})

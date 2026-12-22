@@ -6,12 +6,12 @@ from datetime import timedelta
 from pathlib import Path
 
 from eth_account import Account
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from . import auth, vault
 from .chain import Chain
 from .config import settings
-from .db import LoginSession, SessionLocal, User, now
+from .db import Email, LedgerBlock, LoginSession, SessionLocal, User, WorkSession, now
 
 
 def write_secret(path: Path, value: str) -> bool:
@@ -94,10 +94,23 @@ def check(_):
         print("Besu: ok, block", c.w3.eth.block_number, "| projects on chain:", c.factory().functions.total().call())
 
 
+def status(_):
+    """For monitoring: exits with 1 when mail or blockchain writing is stuck."""
+    late = now() - timedelta(minutes=10)
+    with SessionLocal() as db:
+        mail = db.scalar(select(func.count()).select_from(Email).where(Email.status == "queued", Email.created_at < late))
+        failed = db.scalar(select(func.count()).select_from(Email).where(Email.status == "failed"))
+        blocks = db.scalar(select(func.count()).select_from(LedgerBlock).where(LedgerBlock.tx_hash.is_(None), LedgerBlock.occurred_at < int(late.timestamp()))) if settings().chain_enabled else 0
+        sessions = db.scalar(select(func.count()).select_from(WorkSession).where(WorkSession.status == "open"))
+    print(f"open_sessions={sessions} mail_late={mail} mail_failed={failed} ledger_late={blocks}")
+    if mail or failed or blocks:
+        raise SystemExit(1)
+
+
 def main():
     p = argparse.ArgumentParser(prog="enhancex-admin")
     sub = p.add_subparsers(required=True)
-    for name, fn, text in (("init-keys", init_keys, "create the master and blockchain keys"), ("migrate", migrate, "create or update database tables"), ("check", check, "test the connections")):
+    for name, fn, text in (("init-keys", init_keys, "create the master and blockchain keys"), ("migrate", migrate, "create or update database tables"), ("check", check, "test the connections"), ("status", status, "show queues; exits with 1 if something is stuck")):
         sub.add_parser(name, help=text).set_defaults(fn=fn)
     b = sub.add_parser("bootstrap", help="create the first platform admin")
     b.add_argument("--email", required=True)

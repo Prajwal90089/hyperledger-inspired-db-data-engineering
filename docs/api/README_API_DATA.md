@@ -1,0 +1,55 @@
+# API: datasets, workspaces and exports
+
+## Datasets
+
+| Request | Who | Body or result |
+|---|---|---|
+| `GET /projects/{id}/datasets` | Project members | Includes handoff and key state |
+| `POST /projects/{id}/datasets/upload?filename=` | Bronze | The raw `.csv` or `.xlsx` file as the body |
+| `GET /s3-connections/{id}/files` | Project members | Up to 1,000 files |
+| `POST /projects/{id}/datasets/import` | Bronze | `connection_id`, `key` |
+
+## Workspace
+
+Unlocking a dataset returns a `session_id` that only that person can use. It closes after an hour without use, with status 410.
+
+| Request | Body or result |
+|---|---|
+| `GET /sessions/{id}` | Steps, column statistics, quality score, suggested fixes |
+| `DELETE /sessions/{id}` | Locks and wipes the working copy |
+| `GET /sessions/{id}/rows?offset=&limit=` | Table rows |
+| `GET /filters` | Every filter with its settings and explanation |
+| `POST /sessions/{id}/filters/preview` | `filter`, `params`. Returns counts, charts, sample rows and pandas code |
+| `POST /sessions/{id}/filters/apply` | The same body. Returns the new state |
+| `POST /sessions/{id}/goto/{step}` | Undo or redo to any step |
+| `GET /sessions/{id}/steps/{step}` | What a past step did |
+| `POST /sessions/{id}/chart` | `kind` (`bar`, `line`, `scatter`, `histogram`, `box`), `x`, `y`, `agg`, `bins` |
+| `POST /sessions/{id}/save` | `category` (`business_ready`, `gold_layer`, `final`), `name`, `tag`, `columns`, `acknowledge` |
+| `GET /projects/{id}/recipes`, `POST /sessions/{id}/recipes`, `POST /sessions/{id}/replay` | Save steps and use them again |
+
+## Notebook
+
+| Request | Body or result |
+|---|---|
+| `POST /sessions/{id}/cells/run` | `code`, `theme`. Returns `outputs`: `stream`, `text`, `table`, `image`, `error`, `saved` |
+| `POST /sessions/{id}/kernel/interrupt` or `/restart` | |
+| `GET`, `PUT /projects/{id}/notebooks` | Code and notes only. Results are never stored |
+
+Inside a cell, `df` is the table, `load()` reads it again, and `save(df)` stores the result as the next step.
+
+## Features (Gold)
+
+| Request | Body or result |
+|---|---|
+| `GET /sessions/{id}/features?method=` | Correlation (`pearson` or `spearman`) and possible targets |
+| `POST /sessions/{id}/features/suggest` | `target`, `task` (`linear`, `logistic`), `k`, `scoring` |
+
+## Exports
+
+| Request | Who | Body or result |
+|---|---|---|
+| `POST /datasets/{id}/exports` | Team that made it | `destination` (`s3`, `download`), `connection_id`, `format` (`csv`, `xlsx`, `parquet`) |
+| `GET /projects/{id}/exports` | Employee | Their own requests |
+| `GET /exports/{id}/download` | The person who asked | Within 24 hours of approval |
+
+Text that starts like a formula is made safe in CSV and Excel exports.

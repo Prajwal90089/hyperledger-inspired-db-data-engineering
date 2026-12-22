@@ -2,16 +2,16 @@
 
 This is the single source of truth for EnhanceX. Anyone, human or AI, should read it fully before working on the project.
 
-**Status:** planning complete, waiting for the owner to start the build. No application code exists yet. Building starts only when the owner says **"start a build"**.
+**Status:** version 1 is built and works from login to export. It is not ready for real customer data yet. [CHECKLIST.md](CHECKLIST.md) shows what is done, how it was tested and what is missing.
 
 ## 0. How to use this file (AI assistants: read first)
 
-1. Do not write application code until the owner has said "start a build".
+1. The owner started the build. Keep changes in line with this document.
 2. Every requirement carries one of these labels:
    - **[REQUIRED]** The owner asked for it. Do not drop or change it without asking.
    - **[PROPOSED]** A recommendation the owner has not explicitly confirmed. Follow it by default, and say so when you do.
    - **[OPEN]** Undecided. Ask the owner before building anything that depends on it. See section 14.
-3. Build in the order given in section 13, and tick a box in section 10 only when the item works and is tested.
+3. Tick a box in `CHECKLIST.md` only when the item works and is tested.
 4. Never commit passwords, encryption keys, wallet keys, `.env` files or customer data. **This repository is public.**
 5. If code and this file disagree, raise it. Update this file in the same change that alters a decision.
 
@@ -217,222 +217,57 @@ Items without a label are **[PROPOSED]**.
 
 ## 7. Database (PostgreSQL)
 
-Based on the owner's "Hyperledger inspired database" sketch: **Company → Channel (project) → Peers (teams) → Data blocks**.
-P = primary key, F = foreign key. The structure (one channel per project, three peers inside it) is confirmed. Column details are **[PROPOSED]**.
-
-| Table | Main columns |
-|---|---|
-| platform_admins | admin_id P, name, email, password_hash, must_change_password |
-| companies | company_id P, name, created_at |
-| subscriptions | subscription_id P, company_id F, type, start_date, allotted_days, status |
-| users | user_id P, company_id F, name, email, password_hash, role, public_key, status |
-| channels | channel_id P, company_id F, manager_id F, name, purpose, contract_address, status |
-| peers | peer_id P, channel_id F, name, layer (1 Bronze, 2 Silver, 3 Gold), created_at |
-| peer_members | peer_id F, user_id F, added_at |
-| peer_data | block_id P, channel_id F, peer_id F, created_by F, file_path, file_type, data_sha256, salt, ciphertext_sha256, block_index, previous_hash, block_hash, version_status (previous or latest), output_category, tx_hash |
-| key_records | key_id P, block_id F, fingerprint, vault_ref, status |
-| key_recipients | key_id F, user_id F, sent_at, last_used_at |
-| key_recovery_requests | request_id P, key_id F, requested_by F, approved_by F, reason, status |
-| handoffs | handoff_id P, block_id F, from_peer F, to_peer F, status, decided_by F, reason, tx_hash |
-| dataset_tags | block_id F, dataset_name, tag |
-| notebooks | notebook_id P, channel_id F, owner_id F, name, encrypted_path |
-| jobs | job_id P, channel_id F, user_id F, type, parameters, status, started_at, finished_at |
-| exports | export_id P, block_id F, destination, requested_by F, approved_by F, status, tx_hash |
-| s3_connections | connection_id P, channel_id F, bucket, role_arn |
-| alerts | alert_id P, user_id F, message, read_at |
-| ai_settings | company_id P and F, enabled, monthly_limit |
-| ai_requests | request_id P, user_id F, channel_id F, feature, model, tokens_used, created_at |
+Based on the owner's "Hyperledger inspired database" sketch: **Company → Channel (project) → Peers (teams) → Peer data (datasets)**. One channel per project, with three peers inside it. Every table and column is listed in [docs/README_DATABASE.md](docs/README_DATABASE.md).
 
 **Rules**
 
 - Files live in encrypted storage. The database holds only paths and details.
 - Passwords are stored only as Argon2id hashes.
-- `block_index` starts at 0 and is unique within a channel, so each project has one continuous chain.
+- The ledger `index` starts at 0 and is unique within a channel, so each project has one continuous chain.
 - When a subscription ends, the company has read-only access. Nothing is deleted without notice.
 - Every query is limited to the user's company. Companies must never see each other's data.
 
 ## 8. Architecture
 
-| Part | Proposed technology **[PROPOSED]** |
+| Part | Technology |
 |---|---|
-| Web app | Next.js, TypeScript |
+| Web app | React and TypeScript, built with Vite and served by the API. Charts are drawn by our own SVG code |
 | Backend API | Python, FastAPI |
-| Blockchain access | web3.py in the backend; Hardhat for contracts (the Besu guide's examples use ethers.js) |
-| Processing jobs | Python workers with a Redis-backed queue |
-| Data processing | pandas first; designed for files up to a few GB. Larger files would need an engine such as Spark |
-| Notebooks | Jupyter kernels in isolated containers |
+| Worker | A second Python process that sends mail and copies the ledger to Besu. Its queues are Postgres tables, so nothing is lost in a restart and no Redis is needed |
+| Blockchain access | web3.py. Contracts are compiled with `solc` |
+| Data processing | pandas, in the API process |
+| Notebooks | Our own small Python runner, in one locked-down container for each open dataset |
 | Database | PostgreSQL 16 |
-| File storage | S3, or S3-compatible storage |
-| Key vault | AWS KMS plus separate storage for wrapped backups |
-| Email | A transactional email service |
+| File storage | An encrypted folder on the server. Customer files come from and go to S3 |
+| Key vault | Key backups wrapped by AWS KMS or by a master key file |
+| Email | Any SMTP service |
 | AI | Claude API, called only by the backend |
+
+These differ from the first plan (Next.js, Redis, Hardhat, Jupyter) because fewer parts are easier to secure and run.
 
 **Notebook isolation is critical**, because users run their own code on the server. Every session needs its own container with no root access, no open internet, no access to the database, Besu or cloud credentials, and limits on CPU, memory, disk and time. The Besu guide's "no Docker" rule covers the blockchain nodes; notebooks do need containers.
 
 **Branding:** the single-colour EnhanceX logo, navy `#17233B`, with a white version for dark screens. Bronze, silver and gold colours are used only to mark layers.
 
-## 9. API endpoints (planned)
+## 9. API endpoints
 
-Base path `/api/v1`. All endpoints except login, password reset and health need authentication. The final contract will be the generated OpenAPI file plus the API READMEs in section 11.
-
-| Area | Endpoints |
-|---|---|
-| Auth | `POST /auth/login`, `POST /auth/logout`, `POST /auth/refresh`, `POST /auth/change-password`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/mfa/setup`, `POST /auth/mfa/verify`, `GET /auth/me` |
-| Companies | `GET, POST /companies`, `GET, PATCH /companies/{id}`, `GET, POST /companies/{id}/subscriptions` |
-| Users | `GET, POST /users`, `GET, PATCH /users/{id}`, `PUT /users/{id}/role`, `PUT /users/me/public-key` |
-| Projects | `GET, POST /projects`, `GET, PATCH /projects/{id}`, `GET /projects/{id}/status` |
-| Teams | `GET, POST /projects/{id}/teams`, `POST /teams/{id}/members`, `DELETE /teams/{id}/members/{userId}` |
-| S3 | `POST /projects/{id}/s3-connections`, `POST /s3-connections/{id}/test`, `GET /s3-connections/{id}/files` |
-| Datasets | `POST /projects/{id}/datasets/upload`, `POST /projects/{id}/datasets/import`, `GET /projects/{id}/datasets`, `GET /datasets/{id}`, `GET /datasets/{id}/lineage` |
-| Keys | `POST /datasets/{id}/unlock`, `POST /keys/{id}/recovery-requests`, `POST /recovery-requests/{id}/approve`, `POST /recovery-requests/{id}/reject`, `POST /keys/{id}/rotate` |
-| Sessions | `GET, DELETE /sessions/{id}`, `GET /sessions/{id}/preview`, `POST /sessions/{id}/save` |
-| Filters | `GET /filters`, `POST /sessions/{id}/filters/preview`, `POST /sessions/{id}/filters/apply`, `POST /sessions/{id}/undo` |
-| Notebooks | `GET, POST /projects/{id}/notebooks`, `GET, PUT /notebooks/{id}`, `WS /sessions/{id}/kernel` |
-| Features | `POST /sessions/{id}/features/correlation`, `POST /sessions/{id}/features/suggest`, `POST /sessions/{id}/features/save` |
-| Handoffs | `POST /datasets/{id}/handoff`, `POST /handoffs/{id}/accept`, `POST /handoffs/{id}/reject` |
-| Exports | `POST /datasets/{id}/exports`, `POST /exports/{id}/approve`, `POST /exports/{id}/reject`, `GET /exports/{id}/download` |
-| Ledger | `GET /projects/{id}/ledger`, `POST /datasets/{id}/verify` |
-| Jobs | `GET /jobs/{id}`, `POST /jobs/{id}/cancel` |
-| Alerts | `GET /alerts`, `POST /alerts/{id}/read` |
-| AI | `GET, PUT /companies/{id}/ai-settings`, `POST /sessions/{id}/ai/clean-suggestions`, `POST /sessions/{id}/ai/code`, `POST /sessions/{id}/ai/explain-features`, `POST /sessions/{id}/ai/chat`, `POST /projects/{id}/ai/summary`, `GET /companies/{id}/ai-usage` |
-| System | `GET /health/live`, `GET /health/ready` |
+See [docs/api/README_API.md](docs/api/README_API.md). A running server also has interactive documentation at `/api/docs`.
 
 ## 10. Module checklist
 
-### M1. Foundation
-- [ ] Repository structure, linting, tests and CI
-- [ ] Database migrations for section 7
-- [ ] Configuration and secrets kept outside the code
-- [ ] Local development setup on Mac and Linux
+Moved to [CHECKLIST.md](CHECKLIST.md).
 
-### M2. Login, roles and users
-- [ ] One shared login page that opens the panel for the user's role
-- [ ] First platform admin created as in `INITIAL_ADMIN_README.md`
-- [ ] Forced password change, password reset, login rate limits and MFA
-- [ ] Server-side role, project and team checks on every endpoint
-- [ ] Company isolation tests
+## 11. Documentation
 
-### M3. Admin panel
-- [ ] Companies and subscriptions, including read-only access after expiry
-- [ ] User creation and manager assignment
-- [ ] Project status overview without access to data
+All files are listed in [README.md](README.md).
 
-### M4. Manager panel, projects and teams
-- [ ] Project creation
-- [ ] Employee selection and split into Bronze, Silver and Gold
-- [ ] Progress tracking, approvals and recovery requests
+## 12. Production and scaling
 
-### M5. Alerts and email
-- [ ] In-app alerts
-- [ ] Project alerts to all selected employees
-- [ ] Automatic key file emails with retries and delivery status
+See [docs/ops](docs/ops/README_DEPLOYMENT.md).
 
-### M6. Blockchain
-- [ ] 4-node Besu network and fault test
-- [ ] `ProjectChain` and `ProjectChainFactory` with tests
-- [ ] Chain created automatically for each project
-- [ ] Reliable transaction queue, so database and chain stay in step
-- [ ] Ledger viewer and data verification
-
-### M7. Encryption and keys
-- [ ] AES-256-GCM encryption and decryption, including large files
-- [ ] Employee key pairs and locked key files
-- [ ] Unlock flow with team checks
-- [ ] Automatic key backup, recovery and rotation
-- [ ] Tests for wrong key, wrong user, altered file and lost key
-
-### M8. Bronze
-- [ ] S3 connection, testing and file browsing
-- [ ] CSV and Excel import and manual upload
-- [ ] Immediate encryption, hash and ledger entry
-- [ ] Key file sent to the Silver team
-
-### M9. Silver
-- [ ] Workspace with data preview and column statistics
-- [ ] All filter groups in section 4.2, with preview, code and undo
-- [ ] Business Ready output and export
-- [ ] Gold Layer output, encryption and key file sent to the Gold team
-
-### M10. Notebook
-- [ ] Code and text cells, tables and charts
-- [ ] Required Python libraries
-- [ ] Isolated containers with resource and network limits
-- [ ] Encrypted autosave and session clean-up
-- [ ] Container escape and data leak testing
-
-### M11. Gold
-- [ ] Target column choice and correlation matrix
-- [ ] Select K Best and the other methods in section 4.3
-- [ ] Column set suggestions with reasons and leakage warnings
-- [ ] Naming, tagging and saving, from filters and the notebook
-
-### M12. Export
-- [ ] Transfer to S3
-- [ ] Controlled, recorded downloads
-- [ ] Approval flow
-
-### M14. Claude AI assistant (built before M13)
-- [ ] Company on/off setting, usage limits and usage view
-- [ ] Cleaning suggestions, code help, feature explanations, dataset questions and project summaries
-- [ ] Data limits enforced on the server, including never-sent columns
-- [ ] Tests proving that no dataset rows, notebook outputs or blocked columns reach Claude
-- [ ] Tests for hostile text in column names and for AI turned off
-- [ ] Clear behaviour when the AI service is slow or unavailable
-
-### M13. Production readiness
-- [ ] Monitoring, logs without sensitive data, and alerting
-- [ ] Backups of database, files, keys and chain, with a tested restore
-- [ ] Load testing and documented limits
-- [ ] Independent security review
-- [ ] All README files in section 11 written and tested on clean machines
-
-## 11. README files to deliver
-
-These are written alongside the module they describe, so that they match working code. Only the first two exist now.
-
-| File | Purpose | Status |
-|---|---|---|
-| `PROJECT.md` | This document | Written |
-| `INITIAL_ADMIN_README.md` | First admin password and login | Written (procedure to be implemented in M2) |
-| `README.md` | Short introduction and links | Planned |
-| `docs/install/README_INSTALL_MAC.md` | Installation on macOS, for development | Planned |
-| `docs/install/README_INSTALL_LINUX.md` | Installation on Linux, for development and production | Planned |
-| `docs/install/README_CONFIGURATION.md` | Every environment variable | Planned |
-| `docs/install/README_BESU_NODES.md` | Besu nodes, from the owner's guide | Planned |
-| `docs/api/README_API.md` | API overview, errors, paging and rate limits | Planned |
-| `docs/api/README_API_AUTH.md` | Auth, companies and users | Planned |
-| `docs/api/README_API_PROJECTS.md` | Projects, teams, handoffs, alerts | Planned |
-| `docs/api/README_API_DATA.md` | S3, datasets, sessions, filters, features, notebooks, jobs, exports | Planned |
-| `docs/api/README_API_KEYS.md` | Unlock, recovery and rotation | Planned |
-| `docs/api/README_API_LEDGER.md` | Ledger and verification | Planned |
-| `docs/api/README_API_AI.md` | AI endpoints and settings | Planned |
-| `docs/README_AI.md` | What the assistant does, what data is sent, how to turn it off | Planned |
-| `docs/README_DATABASE.md` | Schema and migrations | Planned |
-| `docs/README_SECURITY.md` | Threats, encryption and key handling | Planned |
-| `docs/user/README_ADMIN.md`, `README_MANAGER.md`, `README_EMPLOYEE.md` | User guides for each panel | Planned |
-
-## 12. Production and scaling files to deliver
-
-| File | Purpose |
-|---|---|
-| `docs/ops/README_DEPLOYMENT.md` | Production deployment, upgrades and rollback |
-| `docs/ops/README_SCALING.md` | Scaling each part, with measured limits |
-| `docs/ops/README_MONITORING.md` | Metrics, logs and alerts |
-| `docs/ops/README_BACKUP_RESTORE.md` | Backup and tested restore steps |
-| `docs/ops/README_INCIDENTS.md` | Leaked key, failed node and data breach steps |
-| `docs/ops/README_LOAD_TESTING.md` | Load tests and results |
-| `.env.example` | Variable names with no real values |
-| `Dockerfile` for web, API, worker and notebook | Repeatable builds |
-| `infra/` | Infrastructure definitions |
-| `.github/workflows/` | Tests, security scans and releases |
-
-**Scaling approach [PROPOSED]**
-
-- The web app and API keep no local state, so more copies can run behind a load balancer.
-- Heavy work runs in the job queue. Add workers as the queue grows.
-- Notebooks run on separate machines from the API, with per-company limits.
-- PostgreSQL uses connection pooling, indexes and a standby copy.
-- Besu does not get faster by adding validators. Keep entries small, and measure its throughput.
+- Open datasets and notebooks live in the memory of one app server. To run several, the load balancer must keep each person on one server.
+- Notebooks run in containers on the app server. A separate notebook server is a later step.
+- Besu does not get faster by adding validators. Entries are kept small.
 
 ## 13. Build order
 
@@ -463,3 +298,4 @@ There are no open questions. Add new ones here with the label **[OPEN]**.
 | Q7 | Data type "P" means "previous" |
 | Q8 | Contracts are designed from section 6, unless the owner shares `BLOCKCHAIN_ARCHITECTURE.md` |
 | Q9 | Claude receives only column details and statistics, never dataset rows |
+| Q10 | Version 1 uses the technology in section 8 |

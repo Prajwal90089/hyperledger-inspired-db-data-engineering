@@ -135,6 +135,20 @@ PII = {"email": r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$", "phone": r"^\+?[\d\s().-]{8,
 PII_NAMES = ("name", "email", "phone", "address", "dob", "birth", "ssn", "passport", "aadhaar", "pan_no")
 
 
+def duplicate_count(df: pd.DataFrame) -> int:
+    try:
+        return int(df.duplicated().sum()) if len(df) else 0
+    except TypeError:  # lists or dicts inside cells cannot be compared directly
+        return int(df.astype("str").duplicated().sum())
+
+
+def unique_count(s: pd.Series) -> int:
+    try:
+        return int(s.nunique(dropna=False))
+    except TypeError:
+        return int(s.astype("str").nunique())
+
+
 def plural(n: int, one: str, many: str = "") -> str:
     return f"{n:,} {one if n == 1 else many or one + 's'}"
 
@@ -142,11 +156,11 @@ def plural(n: int, one: str, many: str = "") -> str:
 def profile(df: pd.DataFrame) -> dict:
     """Column statistics, a quality score and suggested fixes. Computed locally with no AI."""
     n, columns, fixes = len(df), [], []
-    duplicates = int(df.astype("str").duplicated().sum()) if n else 0
+    duplicates = duplicate_count(df)
     missing_cells = inconsistent = 0
     for c in df.columns:
         s, k = df[c], kind(df[c])
-        missing, blanks, uniq = int(s.isna().sum()), int(blank_mask(s).sum()), int(s.astype("str").nunique())
+        missing, blanks, uniq = int(s.isna().sum()), int(blank_mask(s).sum()), unique_count(s)
         missing_cells += missing + blanks
         info = {"name": c, "kind": k, "missing": missing, "blanks": blanks, "unique": uniq, "missing_pct": round(100 * (missing + blanks) / n, 1) if n else 0}
         info["id"] = bool(k != "date" and uniq == n and n > 20 and (k != "number" or (s.dropna() % 1 == 0).all()) and re.search(r"(^|[_ ])(id|key|code|no|number)$|Id$|ID$", c))
@@ -176,7 +190,7 @@ def profile(df: pd.DataFrame) -> dict:
                 if target:
                     inconsistent += 1
                     fixes.append({"filter": "convert_type", "params": {"columns": [c], "to": target}, "why": f"{c} is stored as text but looks like a {target}"})
-                if (sample != sample.str.strip()).any():
+                if (s.dropna().astype("str").str.match(r"\s*\S.*\s$|\s+\S", flags=re.S) & ~blank_mask(s.dropna())).any():
                     fixes.append({"filter": "trim_spaces", "params": {"columns": [c]}, "why": f"{c} has extra spaces"})
                 pii = next((p for p, rx in PII.items() if sample.head(200).str.match(rx).mean() > 0.8 and (p == "email" or uniq > n * 0.3)), None)
                 if pii and not (pii == "phone" and target):

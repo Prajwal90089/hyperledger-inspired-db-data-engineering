@@ -1,6 +1,7 @@
 import json
 import re
 import smtplib
+import ssl
 import time
 from datetime import timedelta
 from email.message import EmailMessage
@@ -39,7 +40,7 @@ def _deliver(row: Email):
         (s.mail_dir / f"{time.time_ns()}.eml").write_bytes(msg.as_bytes())
         return
     with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
-        smtp.starttls()
+        smtp.starttls(context=ssl.create_default_context())  # checks the mail server's certificate
         if s.smtp_user:
             smtp.login(s.smtp_user, s.smtp_password)
         smtp.send_message(msg)

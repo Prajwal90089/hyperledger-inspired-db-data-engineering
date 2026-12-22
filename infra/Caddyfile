@@ -1,0 +1,4 @@
+# HTTPS in front of the app. Replace the name with yours. Caddy gets and renews the certificate itself.
+enhancex.example.com {
+	reverse_proxy 127.0.0.1:8000
+}

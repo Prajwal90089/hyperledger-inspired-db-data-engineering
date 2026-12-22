@@ -2,8 +2,6 @@
 
 How the first platform admin gets access to a new EnhanceX installation.
 
-> **Status:** this is the agreed procedure for module M2 in `PROJECT.md`. The command below does not exist until M2 is built.
-
 ## There is no default password
 
 No password is written here on purpose. This repository is public, and a shared default such as `admin123` would give anyone access to every new installation. Each installation creates its own random password.
@@ -13,7 +11,7 @@ No password is written here on purpose. This repository is public, and a shared 
 1. On the server, after the database is set up, run:
 
    ```bash
-   enhancex-admin bootstrap --email you@example.com
+   cd backend && .venv/bin/enhancex-admin bootstrap --email you@example.com
    ```
 
 2. The command shows a random temporary password **once**. Save it in a password manager. It is not written to logs or files.
@@ -22,7 +20,7 @@ No password is written here on purpose. This repository is public, and a shared 
 5. Choose a new password and set up multi-factor authentication. Nothing else is available until both are done.
 6. The **admin panel** opens.
 
-## Rules the command must follow
+## How the command protects you
 
 - The password is randomly generated, with at least 128 bits of randomness.
 - It works for one login and expires after 24 hours.
@@ -50,7 +48,7 @@ New users receive a single-use invitation link to set their own password. Admins
 Someone with server access runs:
 
 ```bash
-enhancex-admin reset --email you@example.com
+cd backend && .venv/bin/enhancex-admin reset --email you@example.com
 ```
 
 This creates a new temporary password, signs out existing sessions, and records the reset in the audit log.

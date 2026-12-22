@@ -1,0 +1,23 @@
+[Unit]
+Description=EnhanceX web app and API
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=enhancex
+Group=enhancex
+SupplementaryGroups=docker
+WorkingDirectory=/opt/enhancex/backend
+EnvironmentFile=/etc/enhancex/enhancex.env
+# One process per server: open datasets and notebooks live in its memory. Add servers to scale.
+ExecStart=/opt/enhancex/backend/.venv/bin/uvicorn enhancex.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/enhancex /dev/shm
+
+[Install]
+WantedBy=multi-user.target
