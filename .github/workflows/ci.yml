@@ -49,6 +49,11 @@ jobs:
           grep -q "Open https://localhost" again.txt && grep -q "users: 1" again.txt && [ "$(state)" = "$before" ]
           # a mail server that does not answer must not change anything
           ! printf 'localhost\n1\nme\nsecret\nme@example.com\n' | sudo /opt/enhancex/infra/test-server.sh mail && [ "$(state)" = "$before" ]
+      - name: HTTPS starts every time
+        run: |
+          sudo bash -c '. /opt/enhancex/infra/test-server.sh
+            for i in $(seq 10); do systemctl stop caddy; rm -rf /var/lib/caddy/.local; start_https; sleep 3; done' | tee starts.txt
+          echo "First tries that failed: $(grep -c "try 1 of 3" starts.txt || true) of 10"
       - name: Passwords with special characters, and an update
         run: |
           sudo bash -c '. /opt/enhancex/infra/test-server.sh; p="a\"b\\c\$d\`e #f%g"; set_env EX_SMTP_PASSWORD "$p"; [ "$(as_app /usr/bin/printenv EX_SMTP_PASSWORD)" = "$p" ]'

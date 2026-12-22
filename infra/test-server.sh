@@ -38,6 +38,18 @@ restart_app() {
   wait_for 60 ready || { journalctl -u enhancex -n 30 --no-pager; fail "the app did not start. Its log is above"; }
 }
 
+start_https() { # tries again, because Caddy sometimes fails on its first start
+  local try
+  for try in 1 2 3; do
+    systemctl restart caddy && return
+    echo "The HTTPS server did not start (try $try of 3)"
+    journalctl -u caddy -n 20 --no-pager -o cat | grep -E '"level":"(error|warn)"|^Error|rror:' || true
+    ss -ltnp "( sport = :80 or sport = :443 or sport = :2019 )"
+    sleep 5
+  done
+  return 1
+}
+
 check_server() {
   local memory disk
   [ "$(cd "$(dirname "$0")/.." && pwd)" = $root ] || fail "put the code in $root first"
@@ -121,7 +133,7 @@ setup() {
     if [ -f /etc/caddy/Caddyfile ] && ! grep -q "EnhanceX test server" /etc/caddy/Caddyfile; then cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.before-enhancex"; fi
     printf '# EnhanceX test server. Written by infra/test-server.sh\n%s {\n\treverse_proxy 127.0.0.1:8000\n}\n' "$domain" > /etc/caddy/Caddyfile
     systemctl enable --quiet caddy
-    systemctl restart caddy || { journalctl -u caddy -n 20 --no-pager; ss -ltnp "( sport = :80 or sport = :443 )"; fail "the HTTPS server did not start. Its log is above. Nothing else may use ports 80 and 443"; }
+    start_https || fail "the HTTPS server did not start. Its log is above. Nothing else may use ports 80 and 443"
     if command -v ufw >/dev/null && ufw status | grep "Status: active" >/dev/null; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fi
     if wait_for 90 curl -sf "https://$domain/api/v1/health/live" || { [ "$domain" = localhost ] && curl -skf https://localhost/api/v1/health/live >/dev/null; }; then
       echo "HTTPS works: https://$domain"
