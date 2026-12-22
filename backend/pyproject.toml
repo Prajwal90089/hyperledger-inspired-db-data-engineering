@@ -1,0 +1,28 @@
+[project]
+name = "enhancex"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115", "uvicorn[standard]", "sqlalchemy>=2.0", "alembic", "psycopg[binary]", "pydantic-settings",
+  "email-validator", "argon2-cffi", "pyotp", "cryptography", "web3>=7", "pandas>=3,<4", "numpy", "pyarrow",
+  "openpyxl", "scikit-learn>=1.8", "scipy", "boto3", "anthropic>=2,<3",
+]
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "moto[s3,kms,sts]", "ruff"]
+[project.scripts]
+enhancex-admin = "enhancex.cli:main"
+enhancex-worker = "enhancex.worker:main"
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.packages.find]
+include = ["enhancex*"]
+[tool.setuptools.package-data]
+enhancex = ["contracts/*.json", "migrations/*", "migrations/versions/*.py"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+[tool.ruff]
+line-length = 130
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501", "B008", "E741"]

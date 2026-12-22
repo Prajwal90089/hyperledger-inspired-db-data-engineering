@@ -1,0 +1,109 @@
+"""Unlocked data. Lives in memory-backed storage and is wiped when the session closes."""
+import io
+import json
+import os
+import shutil
+from datetime import timedelta
+from pathlib import Path
+
+import pandas as pd
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import data, kernel
+from .auth import team_of
+from .config import settings
+from .db import Dataset, User, WorkSession, now
+
+
+def folder(session_id: str) -> Path:
+    return settings().workspace_dir.resolve() / session_id
+
+
+def create(session_id: str, df: pd.DataFrame):
+    settings().workspace_dir.mkdir(parents=True, exist_ok=True, mode=0o711)
+    f = folder(session_id)
+    f.mkdir(mode=0o711)
+    (f / "steps").mkdir(mode=0o700)
+    (f / "in").mkdir(mode=0o755)
+    data.write_parquet(df, f / "steps" / "0.parquet")
+    publish(session_id, 0)
+
+
+def publish(session_id: str, step: int):
+    """Makes a step readable to the notebook."""
+    f = folder(session_id)
+    tmp = f / "in" / "data.tmp"
+    shutil.copyfile(f / "steps" / f"{step}.parquet", tmp)
+    os.chmod(tmp, 0o644)
+    tmp.replace(f / "in" / "data.parquet")
+
+
+def table(s: WorkSession, step: int | None = None) -> pd.DataFrame:
+    return pd.read_parquet(folder(s.id) / "steps" / f"{s.current if step is None else step}.parquet")
+
+
+def profile(s: WorkSession) -> dict:
+    cache = folder(s.id) / "steps" / f"{s.current}.json"
+    if cache.exists():
+        return json.loads(cache.read_text())
+    result = data.profile(table(s))
+    cache.write_text(json.dumps(result))
+    return result
+
+
+def push(s: WorkSession, df: pd.DataFrame, step: dict):
+    n = s.current + 1
+    steps = folder(s.id) / "steps"
+    (steps / f"{n}.json").unlink(missing_ok=True)
+    data.write_parquet(df, steps / f"{n}.parquet")
+    s.steps = [*s.steps[: s.current], step]
+    s.current = n
+    p = profile(s)
+    s.steps = [*s.steps[:-1], {**step, "measures": {k: p[k] for k in ("rows", "column_count", "duplicates", "missing_cells", "score")}}]
+    publish(s.id, n)
+
+
+def push_parquet(s: WorkSession, body: bytes, step: dict):
+    try:
+        df = pd.read_parquet(io.BytesIO(body))
+    except Exception:  # noqa: BLE001 - untrusted file
+        raise HTTPException(422, "The table from save() could not be read") from None
+    if not len(df.columns):
+        raise HTTPException(422, "The saved table has no columns")
+    push(s, df, step)
+
+
+def open_session(db: Session, user: User, session_id: str) -> WorkSession:
+    s = db.get(WorkSession, session_id)
+    if not s or s.user_id != user.id:
+        raise HTTPException(404, "Session not found")
+    d = db.get(Dataset, s.dataset_id)
+    if s.status == "open" and not team_of(db, user, d.project_id):
+        close(db, s)
+        db.commit()
+    if s.status != "open" or not folder(s.id).exists():
+        raise HTTPException(410, "This session has ended. Unlock the dataset again to continue")
+    s.last_active_at = now()
+    return s
+
+
+def close(db: Session, s: WorkSession):
+    kernel.stop(s.id)
+    shutil.rmtree(folder(s.id), ignore_errors=True)
+    s.status = "closed"
+
+
+def sweep(db: Session):
+    """Closes idle sessions and removes any workspace without an open session."""
+    limit = now() - timedelta(minutes=settings().session_idle_minutes)
+    for s in db.scalars(select(WorkSession).where(WorkSession.status == "open")):
+        if s.last_active_at < limit or not folder(s.id).exists():
+            close(db, s)
+    db.commit()
+    live = set(db.scalars(select(WorkSession.id).where(WorkSession.status == "open")))
+    root = settings().workspace_dir
+    for f in root.iterdir() if root.exists() else []:
+        if f.name not in live:
+            shutil.rmtree(f, ignore_errors=True)
