@@ -4,6 +4,18 @@
 
 Under **My account**, create your security keys and choose a passphrase. A backup file is downloaded. Keep it safe: you need it on a new computer, and nobody can recover your passphrase. Without keys, nobody can send you data.
 
+## Learn first: Practice
+
+Open **Practice** in the menu. You need no keys or project, and you can try every layer, not only your own.
+
+| Layer | Examples | You learn to |
+|---|---|---|
+| Bronze | Shop orders, Weather sensors | Spot copies, hidden blanks, nested fields and faulty values |
+| Silver | Messy house sales, Customer list | Compare ways to handle outliers and gaps, check values, hide personal details |
+| Gold | House prices, Customers who leave | Choose columns for linear and logistic regression, and find columns that give away the answer |
+
+Each example has 5 to 8 experiments. Try one yourself, or choose **Do it for me** and look at the before and after charts. Then undo it and try another way. Finished experiments are ticked and remembered in your browser. The data is made up, and nothing you do reaches a project or the blockchain.
+
 ## Opening data
 
 1. You get an email with a key file when data is ready.

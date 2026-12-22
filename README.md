@@ -10,6 +10,8 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 
 ![Notebook with a table shown as a chart](docs/images/notebook.png)
 
+![Practice datasets for every layer](docs/images/practice.png)
+
 ## Start
 
 - Development on [macOS](docs/install/README_INSTALL_MAC.md) or [Linux](docs/install/README_INSTALL_LINUX.md): `infra/dev.sh setup`, then `infra/dev.sh run`

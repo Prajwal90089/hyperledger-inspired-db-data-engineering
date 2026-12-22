@@ -79,12 +79,11 @@ def open_session(db: Session, user: User, session_id: str) -> WorkSession:
     s = db.get(WorkSession, session_id)
     if not s or s.user_id != user.id:
         raise HTTPException(404, "Session not found")
-    d = db.get(Dataset, s.dataset_id)
-    if s.status == "open" and not team_of(db, user, d.project_id):
+    if s.status == "open" and not s.sample and not team_of(db, user, db.get(Dataset, s.dataset_id).project_id):
         close(db, s)
         db.commit()
     if s.status != "open" or not folder(s.id).exists():
-        raise HTTPException(410, "This session has ended. Unlock the dataset again to continue")
+        raise HTTPException(410, "This session has ended. " + ("Start the example again" if s.sample else "Unlock the dataset again to continue"))
     s.last_active_at = now()
     return s
 

@@ -5,6 +5,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -259,8 +260,10 @@ class WorkSession(Base):
     """An unlocked dataset. The data itself lives only in the memory-backed workspace."""
 
     __tablename__ = "work_sessions"
+    __table_args__ = (CheckConstraint("(dataset_id IS NULL) <> (sample IS NULL)", name="ck_work_sessions_one_source"),)
     id: Mapped[str] = pk()
-    dataset_id: Mapped[str] = fk("peer_data.id")
+    dataset_id: Mapped[str | None] = fk("peer_data.id")
+    sample: Mapped[str | None]  # an example dataset, for practice
     user_id: Mapped[str] = fk("users.id")
     status: Mapped[str] = mapped_column(default="open")  # open | closed
     steps: Mapped[list] = mapped_column(default=list)

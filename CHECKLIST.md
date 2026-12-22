@@ -5,13 +5,13 @@ Version 1, 22 December 2026.
 - [x] Built, and tested by running it
 - [ ] Not done, or not fully tested. The reason follows
 
-**Result: 52 of 61 items are done.** The complete journey works, from S3 or upload through Bronze, Silver and Gold to an approved export. **Do not store real customer data yet**: see [Before launch](#before-launch).
+**Result: 53 of 61 items are done.** The complete journey works, from S3 or upload through Bronze, Silver and Gold to an approved export. **Do not store real customer data yet**: see [Before launch](#before-launch).
 
 ## How it was tested
 
 | Test | Result |
 |---|---|
-| 65 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
+| 93 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
 | Full journey in a real browser: all roles, no page errors, phone size included | Passes |
 | Install from a fresh copy with the documented commands on Linux | Works |
 | Backup restored into an empty system, then every dataset decrypted | Works |
@@ -27,7 +27,7 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] Configuration and secrets kept outside the code
 - [x] Local development setup on Linux
 - [ ] Local development setup on Mac. Written, but there was no Mac to try it on
-- [ ] Automatic tests on GitHub (CI). Written, but it has not completed a run yet
+- [x] Automatic tests on GitHub (CI), on a clean machine for every push
 
 ## M2. Login, roles and users
 - [x] One shared login page that opens the panel for the user's role
@@ -109,6 +109,13 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] Tests that no rows, notebook outputs or blocked columns reach Claude
 - [x] Tests for hostile text in column names and for AI turned off
 - [x] Clear behaviour when the AI service is slow or unavailable
+
+## Practice data
+- [x] Two example datasets for each layer, open to every employee
+- [x] 38 guided experiments with an explanation of what each one teaches
+- [x] Filter experiments tick themselves, and can be done for you
+- [x] Tests that every filter and notebook experiment works, and that Gold examples score well and hide a trap
+- [x] Kept apart from projects, keys and the blockchain
 
 ## Enhancements added
 

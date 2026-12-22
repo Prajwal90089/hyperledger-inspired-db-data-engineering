@@ -37,6 +37,16 @@ Unlocking a dataset returns a `session_id` that only that person can use. It clo
 
 Inside a cell, `df` is the table, `load()` reads it again, and `save(df)` stores the result as the next step.
 
+## Practice
+
+Example data for learning. Open to every employee, for every layer.
+
+| Request | Body or result |
+|---|---|
+| `GET /practice` | Examples and their experiments |
+| `POST /practice/{id}/start` | Returns `session_id` with a fresh copy. Everything under Workspace, Notebook and Features works, except saving results and recipes (409) |
+| `GET /practice/{id}/file` | The example file |
+
 ## Features (Gold)
 
 | Request | Body or result |

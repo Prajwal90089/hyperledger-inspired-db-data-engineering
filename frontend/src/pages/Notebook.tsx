@@ -51,21 +51,25 @@ const Output = ({ o }: { o: any }) => {
 };
 
 export function Notebook({ s, setState, ai }: { s: any; setState: (s: any) => void; ai: boolean }) {
-  const { dark, toast } = useApp();
+  const { dark, toast, user } = useApp();
   const [cells, setCells] = useState<Cell[]>([]), [ready, setReady] = useState(false), [running, setRunning] = useState<number | null>(null), [saved, setSaved] = useState(""), [question, setQuestion] = useState("");
   const [busy, run] = useAction(), count = useRef(0), live = useRef<Cell[]>([]), name = `Layer ${s.layer} notebook`;
   live.current = cells;
+  // Practice code stays in this browser. It is not part of any project.
+  const local = s.practice && `practice-notebook:${user!.id}:${s.practice.id}`, extra = (s.practice?.experiments ?? []).filter((e: any) => e.code).flatMap((e: any) => [cell("text", `Experiment: ${e.title}`), cell("code", e.code)]);
+  const fetchAll = async () => (local ? [{ name, cells: JSON.parse(localStorage.getItem(local) ?? "[]") }] : api(`/projects/${s.project.id}/notebooks`));
+  const store = async (body: any) => (local ? localStorage.setItem(local, JSON.stringify(body.cells)) : api(`/projects/${s.project.id}/notebooks`, { method: "PUT", body }));
   useEffect(() => {
-    api(`/projects/${s.project.id}/notebooks`).then((list) => {
+    fetchAll().then((list) => {
       const mine = list.find((n: any) => n.name === name);
-      setCells(mine?.cells.length ? mine.cells.map((c: any) => cell(c.kind, c.source)) : [cell("text", "Your table is called df. Press Shift and Enter to run a cell."), cell("code", "df.head()"), cell("code", SNIPPETS[0][1](s.profile.columns))]);
+      setCells(mine?.cells.length ? mine.cells.map((c: any) => cell(c.kind, c.source)) : [cell("text", "Your table is called df. Press Shift and Enter to run a cell."), cell("code", "df.head()"), ...(extra.length ? extra : [cell("code", SNIPPETS[0][1](s.profile.columns))])]);
       setReady(true);
     }).catch((e) => toast(e.message, "bad"));
   }, []); // eslint-disable-line
   const sources = JSON.stringify(cells.map(({ kind, source }) => ({ kind, source })));
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => api(`/projects/${s.project.id}/notebooks`, { method: "PUT", body: { name, cells: JSON.parse(sources) } }).then(() => setSaved("Code saved")).catch(() => setSaved("Code not saved")), 900);
+    const t = setTimeout(() => store({ name, cells: JSON.parse(sources) }).then(() => setSaved("Code saved")).catch(() => setSaved("Code not saved")), 900);
     return () => clearTimeout(t);
   }, [sources, ready]); // eslint-disable-line
 

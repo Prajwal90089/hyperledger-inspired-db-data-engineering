@@ -95,6 +95,8 @@ Every filter shows a plain explanation, a before/after preview, rows affected, t
 
 **Notebook [REQUIRED].** A Databricks-style code editor for Python with pandas, NumPy, Matplotlib and Seaborn, plus other key libraries such as SciPy and scikit-learn. It works on the same dataset as the filters, and notebooks can be saved as `.ipynb`.
 
+**Practice data [REQUIRED].** Every layer has example datasets, so any employee can learn by doing several experiments. The examples are made up, separate from projects, and never recorded on the blockchain.
+
 **Two output categories [REQUIRED]**
 
 | | Business Ready | Gold Layer |

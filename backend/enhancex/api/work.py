@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import ai, auth, data, features, filters, kernel, service, vault, workspace
+from .. import ai, auth, data, features, filters, kernel, practice, service, vault, workspace
 from ..auth import current_user, get_project, require
 from ..db import Dataset, Handoff, Notebook, Project, Recipe, User, WorkSession, get_db, now
 from .datasets import hand_over, open_project
@@ -81,7 +81,22 @@ def reader(session_id: str, user: User = Depends(employee), db: Session = Depend
     return session(session_id, user, db)
 
 
+def real_only(s: WorkSession = Depends(session)) -> WorkSession:
+    """For actions that would leave the practice area."""
+    if s.sample:
+        raise HTTPException(409, "This is practice data, so it is not saved to a project")
+    return s
+
+
+def project_id_of(db: Session, s: WorkSession) -> str | None:
+    return None if s.sample else db.get(Dataset, s.dataset_id).project_id
+
+
 def state(db: Session, s: WorkSession) -> dict:
+    if s.sample:
+        x = practice.public(s.sample)
+        return {"id": s.id, "dataset": {"id": None, "name": x["name"]}, "project": {"id": None, "name": "Practice"}, "layer": x["layer"], "steps": s.steps, "current": s.current,
+                "notebooks": kernel.available(), "handoff": None, "profile": workspace.profile(s), "practice": {**x, "finished": practice.finished(s.sample, s.steps)}}
     d = db.get(Dataset, s.dataset_id)
     p = db.get(Project, d.project_id)
     h = db.scalar(select(Handoff).where(Handoff.dataset_id == d.id))
@@ -271,7 +286,7 @@ def recipes(project_id: str, user: User = Depends(employee), db: Session = Depen
 
 
 @router.post("/sessions/{session_id}/recipes", status_code=201)
-def save_recipe(body: NewRecipe, s: WorkSession = Depends(session), db: Session = Depends(get_db)):
+def save_recipe(body: NewRecipe, s: WorkSession = Depends(real_only), db: Session = Depends(get_db)):
     steps = [{k: x[k] for k in ("filter", "name", "params")} for x in s.steps[: s.current] if x["filter"]]
     if not steps:
         raise HTTPException(422, "Apply at least one filter first. Notebook steps are not part of recipes")
@@ -283,7 +298,7 @@ def save_recipe(body: NewRecipe, s: WorkSession = Depends(session), db: Session 
 
 
 @router.post("/sessions/{session_id}/replay")
-def replay(body: Replay, s: WorkSession = Depends(session), db: Session = Depends(get_db)):
+def replay(body: Replay, s: WorkSession = Depends(real_only), db: Session = Depends(get_db)):
     r = db.get(Recipe, body.recipe_id)
     if not r or r.project_id != db.get(Dataset, s.dataset_id).project_id:
         raise HTTPException(404, "Recipe not found")
@@ -299,7 +314,7 @@ def replay(body: Replay, s: WorkSession = Depends(session), db: Session = Depend
 
 # ---- Gold features
 def gold(s: WorkSession, db: Session):
-    if auth.team_of(db, db.get(User, s.user_id), db.get(Dataset, s.dataset_id).project_id).layer != 3:
+    if (practice.SAMPLES[s.sample]["layer"] if s.sample else auth.team_of(db, db.get(User, s.user_id), project_id_of(db, s)).layer) != 3:
         raise HTTPException(403, "Feature selection belongs to the Gold team")
 
 
@@ -325,7 +340,7 @@ def feature_suggest(body: Suggest, s: WorkSession = Depends(session), db: Sessio
 
 # ---- Saving
 @router.post("/sessions/{session_id}/save", status_code=201)
-def save(body: Save, s: WorkSession = Depends(session), user: User = Depends(employee), db: Session = Depends(get_db)):
+def save(body: Save, s: WorkSession = Depends(real_only), user: User = Depends(employee), db: Session = Depends(get_db)):
     parent = db.get(Dataset, s.dataset_id)
     p = get_project(db, user, parent.project_id)
     open_project(p)
@@ -367,27 +382,27 @@ def save(body: Save, s: WorkSession = Depends(session), user: User = Depends(emp
 # ---- Assistant
 @router.post("/sessions/{session_id}/ai/{feature}")
 def assistant(feature: Literal["clean", "code", "features", "chat"], body: AiAsk, s: WorkSession = Depends(session), user: User = Depends(employee), db: Session = Depends(get_db)):
-    d, profile = db.get(Dataset, s.dataset_id), workspace.profile(s)
+    project_id, profile = project_id_of(db, s), workspace.profile(s)
     block = ai.dataset_block(profile, ai.get_settings(db, user.company_id).blocked_columns)
     if feature == "clean":
-        raw = ai.ask(db, user, "Cleaning suggestions", [{"role": "user", "content": block + "Suggest the most useful cleaning filters for this dataset, in the order to apply them. Give a short reason for each."}], d.project_id, ai.SCHEMA)
+        raw = ai.ask(db, user, "Cleaning suggestions", [{"role": "user", "content": block + "Suggest the most useful cleaning filters for this dataset, in the order to apply them. Give a short reason for each."}], project_id, ai.SCHEMA)
         return {"suggestions": ai.parse_suggestions(raw, profile)}
     if feature == "code":
         prompt = block + (f"Current cell:\n```python\n{body.code}\n```\n" if body.code else "") + (f"It fails with a {body.error}. Fix it.\n" if body.error else "") + f"Request: {body.question or 'Explain this code.'}\nReply with one Python code block and at most three sentences."
-        return {"text": ai.ask(db, user, "Notebook code", [{"role": "user", "content": prompt}], d.project_id)}
+        return {"text": ai.ask(db, user, "Notebook code", [{"role": "user", "content": prompt}], project_id)}
     if feature == "features":
         r = body.result or {}
         known, hidden = {c["name"] for c in profile["columns"]}, {b.lower() for b in ai.get_settings(db, user.company_id).blocked_columns}
         ok = lambda c: c in known and c.lower() not in hidden  # noqa: E731
         facts = {"target": r.get("target") if ok(r.get("target", "")) else "hidden", "task": "logistic" if r.get("task") == "logistic" else "linear",
                  "sets": [{"columns": [c for c in x.get("columns", []) if ok(c)], "score": float(x.get("score", 0)), "metric": str(x.get("metric", ""))[:5], "overlap": str(x.get("overlap", ""))[:5]} for x in r.get("sets", [])[:6]]}
-        return {"text": ai.ask(db, user, "Feature explanation", [{"role": "user", "content": block + f"<results>{json.dumps(facts)}</results>\nExplain in plain language what these column sets mean, which one looks best and why, and what to be careful about."}], d.project_id)}
+        return {"text": ai.ask(db, user, "Feature explanation", [{"role": "user", "content": block + f"<results>{json.dumps(facts)}</results>\nExplain in plain language what these column sets mean, which one looks best and why, and what to be careful about."}], project_id)}
     turns = [{"role": "assistant" if t.get("role") == "assistant" else "user", "content": str(t.get("content", ""))[:8000]} for t in body.history if t.get("content")]
     while turns and turns[0]["role"] == "assistant":
         turns.pop(0)
     if not body.question.strip():
         raise HTTPException(422, "Type a question")
-    return {"text": ai.ask(db, user, "Dataset questions", [*turns, {"role": "user", "content": block + body.question}], d.project_id)}
+    return {"text": ai.ask(db, user, "Dataset questions", [*turns, {"role": "user", "content": block + body.question}], project_id)}
 
 
 @router.post("/projects/{project_id}/ai/summary")

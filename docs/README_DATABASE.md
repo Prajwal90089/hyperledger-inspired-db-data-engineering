@@ -28,7 +28,7 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 | handoffs | id P, dataset_id F, from_team F, to_team F, status, decided_by F, reason, signature, created_at, decided_at |
 | key_records | id P, dataset_id F, fingerprint, vault_ref, status, created_at |
 | key_recovery_requests | id P, dataset_id F, requested_by F, kind, reason, status, decided_by F, created_at |
-| work_sessions | id P, dataset_id F, user_id F, status, steps, current, created_at, last_active_at |
+| work_sessions | id P, dataset_id F, sample, user_id F, status, steps, current, created_at, last_active_at |
 | key_recipients | key_id P F, user_id P F, sent_at, last_used_at |
 
 ## Good to know
@@ -37,6 +37,7 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 - `ledger_blocks` holds one chain for each project. `tx_hash` is empty until the worker has written the block to Besu.
 - `emails` is the outbox. Bodies are encrypted, and deleted once sent.
 - `totp_secret`, notebook `content` and email `content` are encrypted with the master key.
+- `work_sessions` has either a `dataset_id` or a `sample`, which is an example from Practice.
 - `version_status` is `latest` or `previous`.
 
 ## Changing tables

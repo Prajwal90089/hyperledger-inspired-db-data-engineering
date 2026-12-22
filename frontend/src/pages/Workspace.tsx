@@ -5,15 +5,16 @@ import { Chart, Heatmap, Spark } from "../charts";
 import { Columns, Field, Form, Layer, Loading, Modal, Tabs, useAction, useApp, useLoad } from "../ui";
 import { useKeys } from "./Keys";
 import { Notebook } from "./Notebook";
+import { downloadExample, Experiments } from "./Practice";
 import { decideHandoff } from "./Project";
 
 export function Workspace() {
   const { id } = useParams(), go = useNavigate(), needKeys = useKeys();
   const { data: s, error, refresh, setData } = useLoad(() => api(`/sessions/${id}`), [id]);
   const ai = useLoad(() => api("/ai-settings")).data?.enabled ?? false;
-  const [tab, setTab] = useState("clean"), [seen, setSeen] = useState(new Set(["clean"])), [save, setSave] = useState<any>(null), [busy, run] = useAction();
+  const [picked, setTab] = useState(""), [seen, setSeen] = useState(new Set(["clean"])), [save, setSave] = useState<any>(null), [busy, run] = useAction();
   if (!s) return <div className="main"><Loading error={error} />{error && <button className="btn" style={{ marginTop: 12 }} onClick={() => go("/")}>Back to my projects</button>}</div>;
-  const p = s.profile, back = `/projects/${s.project.id}`, m = s.steps.map((x: any) => x.measures);
+  const p = s.profile, back = s.practice ? "/practice" : `/projects/${s.project.id}`, tab = picked || (s.practice ? "experiments" : "clean"), m = s.steps.map((x: any) => x.measures);
   const open = (t: string) => { setTab(t); setSeen(new Set([...seen, t])); };
   const decide = async (accept: boolean) => {
     if (!(await needKeys())) return;
@@ -21,20 +22,26 @@ export function Workspace() {
     if (!accept && !reason.trim()) return;
     if (await run(() => decideHandoff(s.handoff, s.dataset.sha256, accept, reason), accept ? "Accepted and signed" : "Sent back")) accept ? refresh() : go(back);
   };
-  const tabs: [string, string][] = [["clean", s.layer === 3 ? "Prepare" : "Clean"], ["explore", "Explore"], ["notebook", "Notebook"], ...(s.layer === 3 ? [["features", "Choose features"]] : []) as [string, string][], ...(ai ? [["chat", "Ask Claude"]] : []) as [string, string][]];
+  const tabs: [string, string][] = [...(s.practice ? [["experiments", "Experiments"]] : []) as [string, string][], ["clean", s.layer === 3 ? "Prepare" : "Clean"], ["explore", "Explore"], ["notebook", "Notebook"], ...(s.layer === 3 ? [["features", "Choose features"]] : []) as [string, string][], ...(ai ? [["chat", "Ask Claude"]] : []) as [string, string][]];
   return (
     <div className="work">
       <header className="work-head"><button className="link" onClick={() => go(back)}>{s.project.name}</button><Layer n={s.layer} /><h1 className="grow" style={{ fontSize: 17 }}>{s.dataset.name}</h1>
         {s.handoff?.status === "pending" && <><span className="muted">Is this data good to work with?</span><button className="btn primary" disabled={busy} onClick={() => decide(true)}>Accept</button><button className="btn" disabled={busy} onClick={() => decide(false)}>Send back</button></>}
-        {(!s.handoff || s.handoff.status === "accepted") && <button className="btn primary" onClick={() => setSave({ columns: null, tag: "" })}>Save result</button>}
-        <button className="btn" onClick={() => (!s.current || confirm("Lock this dataset? Steps you have not saved as a result will be lost.")) && run(() => api(`/sessions/${id}`, { method: "DELETE" }), "Locked. The decrypted copy was wiped").then((ok) => ok && go(back))}>Lock</button></header>
+        {s.practice && <button className="btn" onClick={() => run(() => downloadExample(s.practice))}>Download file</button>}
+        {!s.practice && (!s.handoff || s.handoff.status === "accepted") && <button className="btn primary" onClick={() => setSave({ columns: null, tag: "" })}>Save result</button>}
+        <button className="btn" onClick={() => (!s.current || confirm(s.practice ? "Finish practising? Your steps will be cleared, and finished experiments stay ticked." : "Lock this dataset? Steps you have not saved as a result will be lost.")) && run(() => api(`/sessions/${id}`, { method: "DELETE" }), s.practice ? "Practice finished" : "Locked. The decrypted copy was wiped").then((ok) => ok && go(back))}>{s.practice ? "Finish" : "Lock"}</button></header>
       <div className="stats"><div title={Object.entries(p.score_parts).map(([k, v]) => `${k} ${v}%`).join(", ")}><span>Quality score</span><b>{p.score}</b><div className="meter"><i style={{ width: p.score + "%" }} /></div></div>
         {[["Rows", p.rows], ["Columns", p.column_count], ["Duplicate rows", p.duplicates], ["Missing values", p.missing_cells], ["Steps", s.current]].map(([k, v]) => <div key={k}><span>{k}</span><b>{num(v as number)}</b></div>)}</div>
       <Tabs items={tabs} value={tab} onChange={open} />
+      {s.practice && <div className="pane" hidden={tab !== "experiments"}><Experiments s={s} setState={setData} open={open} /></div>}
       <div className="pane" hidden={tab !== "clean"}><Clean s={s} setState={setData} ai={ai} trend={m} /></div>
       {seen.has("explore") && <div className="pane" hidden={tab !== "explore"}><Explore s={s} /></div>}
       {seen.has("notebook") && <div className="pane" hidden={tab !== "notebook"}><Notebook s={s} setState={setData} ai={ai} /></div>}
-      {seen.has("features") && <div className="pane" hidden={tab !== "features"}><Features s={s} ai={ai} onSave={setSave} /></div>}
+      {seen.has("features") && <div className="pane" hidden={tab !== "features"}><Features s={s} ai={ai} onSave={(x: any) => {
+        if (!s.practice) return setSave(x);
+        const columns = p.columns.map((c: any) => c.name).filter((n: string) => !x.columns.includes(n));
+        if (columns.length) run(async () => setData(await post(`/sessions/${id}/filters/apply`, { filter: "drop_columns", params: { columns } })), "Kept only the columns in this set. Undo it under Prepare");
+      }} /></div>}
       {seen.has("chat") && <div className="pane" hidden={tab !== "chat"}><Chat s={s} /></div>}
       {save && <Save s={s} start={save} onClose={() => setSave(null)} />}
     </div>
@@ -83,7 +90,7 @@ const Effect = ({ r }: { r: any }) => (
 );
 
 function Clean({ s, setState, ai, trend }: any) {
-  const catalogue = useLoad(() => api("/filters")).data ?? [], recipes = useLoad(() => api(`/projects/${s.project.id}/recipes`), [s.project.id]);
+  const catalogue = useLoad(() => api("/filters")).data ?? [], recipes = useLoad(async () => (s.practice ? [] : api(`/projects/${s.project.id}/recipes`)), [s.project.id]);
   const [q, setQ] = useState(""), [on, setOn] = useState<any>(null), [params, setParams] = useState<any>({}), [preview, setPreview] = useState<any>(null), [detail, setDetail] = useState<any>(null), [tips, setTips] = useState<any[] | null>(null);
   const [busy, run] = useAction(), { toast } = useApp(), cols = s.profile.columns;
   const byId = Object.fromEntries(catalogue.map((f: any) => [f.id, f])), groups = [...new Set(catalogue.map((f: any) => f.group))] as string[];
@@ -132,9 +139,9 @@ function Clean({ s, setState, ai, trend }: any) {
         <section className="card" style={{ padding: 14 }}><h2 style={{ marginBottom: 8 }}>Steps</h2><ol className="steps"><li className={s.current === 0 ? "on" : ""}><button disabled={busy} onClick={() => goto(0)}>Start<small>As received</small></button></li>
           {s.steps.map((x: any, i: number) => <li key={i} className={i + 1 === s.current ? "on" : i + 1 > s.current ? "later" : ""}><button disabled={busy} onClick={() => (i + 1 > s.current ? goto(i + 1) : show(i + 1))}>{x.name}<small>{num(x.measures.rows)} rows, quality {x.measures.score}</small></button></li>)}</ol>
           <div className="row" style={{ marginTop: 10 }}><button className="btn small" disabled={busy || !s.current} onClick={() => goto(s.current - 1)}>Undo</button><button className="btn small" disabled={busy || s.current >= s.steps.length} onClick={() => goto(s.current + 1)}>Redo</button></div></section>
-        <section className="card stack" style={{ padding: 14 }}><h2>Recipes</h2><p className="muted">Save these steps and use them on next month's file.</p>
+        {!s.practice && <section className="card stack" style={{ padding: 14 }}><h2>Recipes</h2><p className="muted">Save these steps and use them on next month's file.</p>
           {(recipes.data ?? []).map((r: any) => <div key={r.id} className="row between"><div><b>{r.name}</b><div className="muted">{r.steps.length} steps, {r.by}</div></div><button className="btn small" disabled={busy} onClick={() => run(async () => { const r2 = await post(`/sessions/${s.id}/replay`, { recipe_id: r.id }); setState(r2); r2.skipped.length ? toast(`Skipped: ${r2.skipped.map((k: any) => `${k.name} (${k.why})`).join("; ")}`, "warn") : toast("All steps done"); })}>Use</button></div>)}
-          <button className="btn small" disabled={busy || !s.current} onClick={() => { const name = prompt("Name this recipe"); if (name) run(() => post(`/sessions/${s.id}/recipes`, { name }), "Recipe saved").then(recipes.refresh); }}>Save steps as recipe</button></section>
+          <button className="btn small" disabled={busy || !s.current} onClick={() => { const name = prompt("Name this recipe"); if (name) run(() => post(`/sessions/${s.id}/recipes`, { name }), "Recipe saved").then(recipes.refresh); }}>Save steps as recipe</button></section>}
       </aside>
     </div>
   );

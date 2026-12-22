@@ -8,6 +8,7 @@ import { Logo } from "./Logo";
 import { AiSettings, Companies, People, ROLE } from "./pages/Admin";
 import { FinishLogin, Login, SetPassword } from "./pages/Auth";
 import { Account, KeyProvider } from "./pages/Keys";
+import { Practice } from "./pages/Practice";
 import { Project } from "./pages/Project";
 import { Projects } from "./pages/Projects";
 import { Workspace } from "./pages/Workspace";
@@ -18,7 +19,7 @@ const NAV: Record<string, [string, string][]> = {
   platform_admin: [["/", "Companies"]],
   company_admin: [["/", "Projects"], ["/people", "People"], ["/ai", "AI assistant"]],
   manager: [["/", "Projects"]],
-  employee: [["/", "My projects"]],
+  employee: [["/", "My projects"], ["/practice", "Practice"]],
 };
 
 function Shell() {
@@ -53,6 +54,7 @@ function App() {
             <Route element={<Shell />}>
               <Route path="/" element={user.role === "platform_admin" ? <Companies /> : <Projects />} />
               {user.role === "company_admin" && <><Route path="/people" element={<People />} /><Route path="/ai" element={<AiSettings />} /></>}
+              {user.role === "employee" && <Route path="/practice" element={<Practice />} />}
               {user.role !== "platform_admin" && <Route path="/projects/:id" element={<Project />} />}
               <Route path="/account" element={<Account />} /><Route path="/alerts" element={<Alerts />} />
               <Route path="*" element={<Navigate to="/" replace />} />
