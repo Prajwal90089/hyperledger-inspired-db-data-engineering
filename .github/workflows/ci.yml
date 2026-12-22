@@ -28,6 +28,42 @@ jobs:
           for _ in $(seq 60); do curl -sf localhost:8000/api/v1/health/ready && break; sleep 1; done
           cd frontend && npm i --no-save --silent playwright && npx playwright install --with-deps chromium
           MAIL_DIR=../backend/var/mail BOOTSTRAP="$RUNNER_TEMP/bootstrap.txt" SHOTS=shots node e2e/full-flow.cjs || { tail -50 "$RUNNER_TEMP/app.log"; exit 1; }
+  test-server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install on a new server
+        run: |
+          sudo cp -r . /opt/enhancex && sudo chown -R root:root /opt/enhancex
+          sudo /opt/enhancex/infra/test-server.sh setup --domain localhost --admin root@example.com | tee "$RUNNER_TEMP/setup.txt"
+          grep -q "HTTPS works" "$RUNNER_TEMP/setup.txt"
+          sudo stat -c %a /etc/enhancex/enhancex.env /srv/enhancex/keys/master.key | sort -u | grep -qx 600
+      - name: Run setup again, which must keep the settings, keys and data
+        run: |
+          state() { sudo sort /etc/enhancex/enhancex.env | sha256sum; sudo sh -c 'cat /srv/enhancex/keys/*' | sha256sum; }
+          before=$(state)
+          sudo /opt/enhancex/infra/test-server.sh setup | tee again.txt
+          grep -q "Open https://localhost" again.txt && grep -q "users: 1" again.txt && [ "$(state)" = "$before" ]
+      - name: Restart what a reboot restarts
+        run: |
+          sudo systemctl stop enhancex enhancex-worker && sudo systemctl restart docker && sudo systemctl start enhancex enhancex-worker
+          for _ in $(seq 60); do curl -skf https://localhost/api/v1/health/ready && break; sleep 1; done
+          sleep 10; sudo /opt/enhancex/infra/test-server.sh status
+          [ "$(sudo docker ps -q --filter name=besu --filter name=enhancex-server | wc -l)" = 5 ]
+      - name: Full journey in a browser, over HTTPS
+        run: |
+          printf 'EX_S3_ENDPOINT_URL=http://127.0.0.1:9911\nEX_S3_ALLOW_PLATFORM_CREDENTIALS=true\nAWS_ACCESS_KEY_ID=test\nAWS_SECRET_ACCESS_KEY=test\n' | sudo tee -a /etc/enhancex/enhancex.env > /dev/null
+          sudo systemctl restart enhancex enhancex-worker
+          for _ in $(seq 60); do curl -skf https://localhost/api/v1/health/ready && break; sleep 1; done
+          cd frontend && npm i --no-save --silent playwright && sudo env "PATH=$PATH" npx playwright install --with-deps chromium
+          sudo env "PATH=$PATH" URL=https://localhost SELF_SIGNED=1 MAIL_DIR=/srv/enhancex/mail BOOTSTRAP="$RUNNER_TEMP/setup.txt" SHOTS=shots node e2e/full-flow.cjs || { sudo journalctl -u enhancex -u enhancex-worker -n 60 --no-pager; exit 1; }
+      - name: Inbox and backup
+        run: |
+          sudo /opt/enhancex/infra/test-server.sh inbox | tail -20
+          [ -n "$(find ~/enhancex-inbox -name 'enhancex-key-*.json' -user "$USER")" ]
+          sudo /opt/enhancex/infra/test-server.sh backup
+          sudo sh -c 'cd /var/backups/enhancex/* && sha256sum -c SHA256SUMS'
   audit:
     runs-on: ubuntu-latest
     steps:

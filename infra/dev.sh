@@ -27,7 +27,7 @@ setup() {
   fi
   for _ in $(seq 30); do docker exec enhancex-postgres pg_isready -U enhancex >/dev/null 2>&1 && break; sleep 1; done
   echo "Waiting for the blockchain to make its first blocks..."
-  for _ in $(seq 60); do block 2>/dev/null | grep -qE '"0x[1-9a-f]' && break; sleep 1; done
+  for _ in $(seq 60); do block 2>/dev/null | grep -E '"0x[1-9a-f]' >/dev/null && break; sleep 1; done
   $py/enhancex-admin init-keys
   $py/enhancex-admin migrate
   grep -q CHAIN_FACTORY .env || $py/enhancex-admin deploy-factory >> .env

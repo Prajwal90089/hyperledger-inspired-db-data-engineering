@@ -1,5 +1,6 @@
 // Drives the real app in a browser, from the first admin login to an approved download.
 // The app needs EX_S3_ENDPOINT_URL=http://127.0.0.1:9911, EX_S3_ALLOW_PLATFORM_CREDENTIALS=true and any AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+// SELF_SIGNED=1 accepts a test certificate.
 // Usage: MAIL_DIR=... BOOTSTRAP=... SHOTS=... node e2e/full-flow.cjs   (against a fresh, empty platform)
 const { chromium } = require("playwright");
 const { createHmac } = require("crypto");
@@ -74,7 +75,7 @@ const drop = (key, body) => bucket.set(key, { body, etag: require("crypto").crea
   let shot = 0;
   const say = (t) => console.log(`${((Date.now() - started) / 1000).toFixed(0)}s ${t}`);
   async function person() {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: +(process.env.SCALE ?? 1), acceptDownloads: true, colorScheme: "light" });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: +(process.env.SCALE ?? 1), acceptDownloads: true, ignoreHTTPSErrors: !!process.env.SELF_SIGNED, colorScheme: "light" });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()));

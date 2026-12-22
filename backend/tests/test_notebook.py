@@ -1,5 +1,6 @@
 """Notebook containers: results, charts and isolation."""
 import base64
+import os
 
 import pandas as pd
 import pytest
@@ -69,3 +70,16 @@ def test_lock_removes_everything_a_notebook_wrote(project):
     assert p.post(f"/sessions/{sid}/cells/run", {"code": code})["ok"]
     p.call("DELETE", f"/sessions/{sid}")
     assert not (SHM / sid).exists()
+
+
+def test_works_with_the_strict_file_mask_of_the_service(project):
+    """The systemd service uses UMask=0077, and the notebook runs as another user."""
+    old = os.umask(0o077)
+    try:
+        silver = project["silv"]
+        sid = silver.unlock(project["raw"])
+        r = silver.post(f"/sessions/{sid}/cells/run", {"code": "len(df)"})
+        assert r["ok"] and r["outputs"][0]["text"] == "403"
+        silver.call("DELETE", f"/sessions/{sid}")
+    finally:
+        os.umask(old)

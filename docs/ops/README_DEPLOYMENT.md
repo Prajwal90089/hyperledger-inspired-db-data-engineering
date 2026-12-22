@@ -1,5 +1,7 @@
 # Production deployment
 
+> To try EnhanceX on one server with made-up data, use the [test server setup](../install/README_TEST_SERVER.md) instead. It is one command.
+
 > These steps have been written from the tested development setup. They have not been run on a clean production server yet, so rehearse them first.
 
 ## What runs where

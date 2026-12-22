@@ -26,7 +26,8 @@ def create(session_id: str, df: pd.DataFrame):
     f = folder(session_id)
     f.mkdir(mode=0o711)
     (f / "steps").mkdir(mode=0o700)
-    (f / "in").mkdir(mode=0o755)
+    (f / "in").mkdir()
+    os.chmod(f / "in", 0o755)  # the notebook runs as another user, and mkdir would apply the service's strict umask
     data.write_parquet(df, f / "steps" / "0.parquet")
     publish(session_id, 0)
 

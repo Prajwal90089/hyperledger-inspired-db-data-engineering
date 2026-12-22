@@ -15,6 +15,7 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 ## Start
 
 - Development on [macOS](docs/install/README_INSTALL_MAC.md) or [Linux](docs/install/README_INSTALL_LINUX.md): `infra/dev.sh setup`, then `infra/dev.sh run`
+- [Test server](docs/install/README_TEST_SERVER.md) for you or your team: one command on an Ubuntu server, with HTTPS
 - First admin: [INITIAL_ADMIN_README.md](INITIAL_ADMIN_README.md)
 - What works and what does not yet: [CHECKLIST.md](CHECKLIST.md)
 - Full specification: [PROJECT.md](PROJECT.md)
