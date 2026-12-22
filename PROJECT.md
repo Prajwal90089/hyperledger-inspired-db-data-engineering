@@ -30,8 +30,8 @@ What makes it different:
 | Term | Meaning here |
 |---|---|
 | Company | A customer with a subscription |
-| Channel | One project |
-| Peer | A team created by a manager. Each project has three: Bronze, Silver and Gold **[OPEN: Q1]** |
+| Channel | One project. Each project has exactly one channel **[REQUIRED]** |
+| Peer | A team created by a manager. Each project has three: Bronze, Silver and Gold **[REQUIRED]** |
 | Block | One saved version of a dataset, with its hash and its link to the previous block |
 | ProjectChain | The smart contract holding one project's chain |
 | Key file | The file that lets an authorised employee unlock one dataset |
@@ -188,7 +188,7 @@ The server does see data while processing it, so this is **not** end-to-end encr
 ## 7. Database (PostgreSQL)
 
 Based on the owner's "Hyperledger inspired database" sketch: **Company → Channel (project) → Peers (teams) → Data blocks**.
-P = primary key, F = foreign key. This is a draft until Q1 is answered.
+P = primary key, F = foreign key. The structure (one channel per project, three peers inside it) is confirmed. Column details are **[PROPOSED]**.
 
 | Table | Main columns |
 |---|---|
@@ -406,7 +406,6 @@ These are written alongside the module they describe, so that they match working
 
 | # | Question | Default if unanswered |
 |---|---|---|
-| Q1 | Is one channel one project, with three peers (teams) inside it? | Yes |
 | Q2 | Does "claude base" mean cloud-based, or AI features using Claude? | Cloud-based, no AI features |
 | Q3 | Key backup in a vault with only its fingerprint on Besu? | Yes |
 | Q4 | How large are the biggest files? | Up to a few GB, using pandas |
@@ -414,3 +413,9 @@ These are written alongside the module they describe, so that they match working
 | Q6 | What happens when a subscription ends? | Read-only access, no deletion without notice |
 | Q7 | Does data type "P" mean "previous"? | Yes |
 | Q8 | Can `BLOCKCHAIN_ARCHITECTURE.md` (mentioned in the Besu guide) be shared? | Contracts designed from section 6 |
+
+### Decided
+
+| # | Decision |
+|---|---|
+| Q1 | One channel is one project, with three peers (Bronze, Silver and Gold teams) inside it |
