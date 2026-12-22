@@ -119,6 +119,8 @@ function csv() {
     await mgr.getByLabel("Project name").fill("House prices"); await mgr.getByLabel("Purpose").fill("Predict sale prices for the client");
     for (const [n, t] of [["Bala", "Bronze"], ["Sana", "Silver"], ["Gita", "Gold"]]) await mgr.getByRole("row", { name: new RegExp(n) }).getByLabel(t).check();
     await mgr.shot("new-project"); await mgr.press_("Create project"); await mgr.locator(".flow").waitFor();
+    await mgr.getByRole("tab", { name: "Quality rules" }).click(); await mgr.getByLabel("Lowest quality score").fill("95"); await mgr.getByLabel("Fewest rows").fill("100");
+    await mgr.getByLabel("Columns that must be there").fill("price"); await mgr.getByLabel("No duplicate rows").check(); await mgr.press_("Save rules"); await mgr.getByRole("button", { name: "Turn off" }).waitFor(); await mgr.shot("quality-rules");
 
     await bala.reload(); await bala.getByRole("link", { name: "House prices" }).click();
     await bala.press_("Bring in raw data"); await bala.getByLabel("Upload a CSV or Excel file").setInputFiles(csv());
@@ -133,6 +135,9 @@ function csv() {
     await sana.getByLabel("Key file").setInputFiles(await keyFile("sana@example.com", "house_sales")); await sana.locator(".work").waitFor();
     await sana.press_("Accept"); await sana.getByText("Accepted and signed").waitFor();
     await sana.getByText("Suggested fixes").waitFor(); await sana.locator(".data td").first().waitFor(); await sana.shot("silver-start");
+    await sana.locator(".rules .badge.bad").first().waitFor(); await sana.press_("Save result"); await sana.locator("dialog").getByText("does not meet the project's quality rules").waitFor(); await sana.press_("Encrypt and save");
+    await sana.locator(".toasts").getByText("Quality rules not met").waitFor(); await sana.shot("rules-stop-save"); await sana.keyboard.press("Escape"); await sana.locator("dialog").waitFor({ state: "detached" });
+    say("quality rules stopped a bad save");
     say("silver unlocked");
     for (const f of ["Remove duplicate rows", "Remove duplicates"]) if (await sana.locator(".filters button", { hasText: f }).count()) { await sana.locator(".filters button", { hasText: f }).first().click(); break; }
     await sana.press_("Preview"); await sana.press_("Apply"); await sana.locator(".steps li").nth(1).waitFor();
@@ -155,6 +160,7 @@ function csv() {
     await sana.locator(".out img").nth(2).scrollIntoViewIfNeeded(); await sana.shot("notebook-heatmap");
     await sana.locator(".cell").nth(1).scrollIntoViewIfNeeded(); await sana.locator(".out").first().getByRole("button", { name: "Chart" }).click(); await sana.shot("notebook-table-chart");
     say("notebook works");
+    await sana.getByRole("tab", { name: "Clean" }).click(); await sana.locator(".rules").getByText("4 of 4 met").waitFor(); await sana.locator(".rules").scrollIntoViewIfNeeded(); await sana.shot("rules-met");
     for (const [kind, name] of [["Business Ready", "Houses clean"], ["Gold Layer", "Houses for models"]]) {
       await sana.press_("Save result"); const d = sana.locator("dialog"); await d.getByText(kind, { exact: true }).click(); await d.getByLabel("Name").fill(name); await d.getByRole("button", { name: "Encrypt and save" }).click();
       if (await d.getByRole("button", { name: "Save anyway" }).isVisible({ timeout: 1000 }).catch(() => false)) await d.getByRole("button", { name: "Save anyway" }).click();

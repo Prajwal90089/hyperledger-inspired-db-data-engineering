@@ -24,7 +24,9 @@ from ..db import (
     get_db,
 )
 from ..mail import notify
+from ..quality import Rules
 from ..service import LAYERS
+from .datasets import open_project
 
 router = APIRouter()
 manager = require("manager")
@@ -119,7 +121,21 @@ def project(project_id: str, user: User = Depends(current_user), db: Session = D
         teams.append({"id": t.id, "layer": t.layer, "name": t.name, "members": [{"id": u.id, "name": u.name, "has_keys": bool(u.encryption_public_key)} for u in service.members(db, t)]})
     conns = db.scalars(select(S3Connection).where(S3Connection.project_id == p.id))
     return {**brief(db, p, user), "teams": teams, "connections": [{"id": c.id, "name": c.name, "bucket": c.bucket, "prefix": c.prefix, "region": c.region} for c in conns],
-            "contract_address": p.contract_address, "notebooks": kernel.available()}
+            "contract_address": p.contract_address, "quality_rules": p.quality_rules, "notebooks": kernel.available()}
+
+
+@router.put("/projects/{project_id}/quality-rules")
+def set_quality_rules(project_id: str, body: Rules, user: User = Depends(manager), db: Session = Depends(get_db)):
+    """Counts for results saved from now on."""
+    p = managed_project(db, user, project_id)
+    open_project(p)
+    p.quality_rules = body.model_dump() if body.used() else {}
+    ledger.append(db, p.id, "QUALITY_RULES_SET", {"rules_sha256": body.digest(), "in_use": body.used()}, user.id)
+    for t in db.scalars(select(Team).where(Team.project_id == p.id, Team.layer > 1)):
+        for person in service.members(db, t):
+            notify(db, person, f"The quality rules of {p.name} were {'changed' if body.used() else 'turned off'}.", f"/projects/{p.id}")
+    db.commit()
+    return p.quality_rules
 
 
 @router.post("/projects/{project_id}/complete")

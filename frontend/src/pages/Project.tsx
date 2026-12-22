@@ -5,6 +5,7 @@ import { openKeyFile, saveFile, sign } from "../keys";
 import { Field, Form, Layer, Loading, Modal, Status, Tabs, useAction, useApp, useLoad } from "../ui";
 import { useKeys } from "./Keys";
 import { Flow } from "./Projects";
+import { Rules } from "./Rules";
 
 const CATEGORY: Record<string, string> = { raw: "Raw data", business_ready: "Business Ready", gold_layer: "For Gold", final: "Final" };
 
@@ -19,7 +20,7 @@ export function Project() {
   const [tab, setTab] = useState("data");
   if (!p.data || !ds.data) return <Loading error={p.error || ds.error} />;
   const refresh = () => { p.refresh(); ds.refresh(); }, manager = user!.role === "manager";
-  const tabs: [string, string][] = [["data", "Datasets"], ...(manager ? [["approve", "Approvals"]] : user!.role === "employee" ? [["exports", "My exports"]] : []) as [string, string][], ["teams", "Teams"], ["trace", "Data trail"], ["ledger", "Blockchain"], ...(manager ? [["s3", "S3"]] : []) as [string, string][]];
+  const tabs: [string, string][] = [["data", "Datasets"], ...(manager ? [["approve", "Approvals"]] : user!.role === "employee" ? [["exports", "My exports"]] : []) as [string, string][], ["teams", "Teams"], ["rules", "Quality rules"], ["trace", "Data trail"], ["ledger", "Blockchain"], ...(manager ? [["s3", "S3"]] : []) as [string, string][]];
   return (
     <div className="page">
       <div className="row between"><div><h1>{p.data.name}</h1><p className="muted">{p.data.purpose || `Managed by ${p.data.manager}`}</p></div><div className="row">{p.data.my_layer && <Layer n={p.data.my_layer} />}{p.data.status === "completed" && <Status value="completed" />}</div></div>
@@ -29,6 +30,7 @@ export function Project() {
       {tab === "approve" && <Approvals id={id!} list={ds.data} refresh={refresh} p={p.data} />}
       {tab === "exports" && <Exports id={id!} />}
       {tab === "teams" && <Teams p={p.data} manager={manager} refresh={refresh} />}
+      {tab === "rules" && <Rules p={p.data} manager={manager} refresh={refresh} />}
       {tab === "trace" && <Trail list={ds.data} />}
       {tab === "ledger" && <Ledger id={id!} />}
       {tab === "s3" && <Connections p={p.data} refresh={refresh} />}
@@ -51,7 +53,7 @@ function Datasets({ p, list, refresh }: any) {
       {my === 1 && active && <div><button className="btn primary" onClick={() => setBring(true)}>Bring in raw data</button></div>}
       {list.map((d: any) => (
         <section key={d.id} className="card row between">
-          <div className="grow"><div className="row"><Layer n={d.layer} /><b>{d.name}</b><span className="badge">{d.tag || CATEGORY[d.category]}</span>{d.version === "previous" && <span className="badge">Previous version</span>}{d.handoff && <span className="muted">{LAYERS[d.handoff.to_layer]} team:</span>}{d.handoff && <Status value={d.handoff.status} />}</div>
+          <div className="grow"><div className="row"><Layer n={d.layer} /><b>{d.name}</b><span className="badge">{d.tag || CATEGORY[d.category]}</span>{d.summary?.rules_passed > 0 && <span className="badge good">Quality rules met</span>}{d.version === "previous" && <span className="badge">Previous version</span>}{d.handoff && <span className="muted">{LAYERS[d.handoff.to_layer]} team:</span>}{d.handoff && <Status value={d.handoff.status} />}</div>
             <p className="muted">{d.created_by}, {when(d.created_at)}, {size(d.size)}{d.summary && `, ${d.summary.rows.toLocaleString()} rows, quality ${d.summary.score}`}</p>{d.handoff?.status === "rejected" && <p>Sent back by {d.handoff.by}: {d.handoff.reason}</p>}</div>
           <div className="row">
             {canOpen(d) && <button className="btn primary" onClick={async () => { if (await needKeys()) setUnlock(d); }}>Unlock</button>}
@@ -194,7 +196,7 @@ function Trail({ list }: { list: any[] }) {
   );
 }
 
-const EVENT: Record<string, string> = { GENESIS: "Project created", TEAM_ASSIGNED: "Team assigned", TEAM_CHANGED: "Team changed", DATASET_SAVED: "Dataset saved", KEY_ISSUED: "Key issued", KEY_USED: "Dataset unlocked", KEY_REISSUED: "Key sent again", KEY_ROTATED: "Key replaced", HANDED_OVER: "Handed to next team", HANDOFF_ACCEPTED: "Handoff accepted", HANDOFF_REJECTED: "Handoff rejected", RECOVERY_REQUESTED: "Key problem reported", RECOVERY_APPROVED: "Key request approved", RECOVERY_REJECTED: "Key request refused", EXPORT_REQUESTED: "Export requested", EXPORT_APPROVED: "Export approved", EXPORT_REJECTED: "Export refused", EXPORTED: "Data exported", PROJECT_COMPLETED: "Project completed" };
+const EVENT: Record<string, string> = { GENESIS: "Project created", QUALITY_RULES_SET: "Quality rules changed", TEAM_ASSIGNED: "Team assigned", TEAM_CHANGED: "Team changed", DATASET_SAVED: "Dataset saved", KEY_ISSUED: "Key issued", KEY_USED: "Dataset unlocked", KEY_REISSUED: "Key sent again", KEY_ROTATED: "Key replaced", HANDED_OVER: "Handed to next team", HANDOFF_ACCEPTED: "Handoff accepted", HANDOFF_REJECTED: "Handoff rejected", RECOVERY_REQUESTED: "Key problem reported", RECOVERY_APPROVED: "Key request approved", RECOVERY_REJECTED: "Key request refused", EXPORT_REQUESTED: "Export requested", EXPORT_APPROVED: "Export approved", EXPORT_REJECTED: "Export refused", EXPORTED: "Data exported", PROJECT_COMPLETED: "Project completed" };
 
 function Ledger({ id }: { id: string }) {
   const { data, error, refresh } = useLoad(() => api(`/projects/${id}/ledger`), [id]);

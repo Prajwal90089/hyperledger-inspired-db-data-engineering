@@ -11,7 +11,7 @@ Version 1, 22 December 2026.
 
 | Test | Result |
 |---|---|
-| 93 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
+| 97 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
 | Full journey in a real browser: all roles, no page errors, phone size included | Passes |
 | Install from a fresh copy with the documented commands on Linux | Works |
 | Backup restored into an empty system, then every dataset decrypted | Works |
@@ -117,6 +117,13 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] Tests that every filter and notebook experiment works, and that Gold examples score well and hide a trap
 - [x] Kept apart from projects, keys and the blockchain
 
+## Quality rules
+- [x] The manager sets rules for a project: lowest score, missing values, rows, needed columns, duplicates and personal details
+- [x] The server refuses results that break a rule, so they never reach Gold or an export. "Save anyway" does not get past it
+- [x] Silver and Gold see which rules are met after every step
+- [x] Every change to the rules is recorded on the blockchain, and the teams are told
+- [x] Tests for each rule, exact limits, who may change rules, and a stopped handoff
+
 ## Enhancements added
 
 **Graphs**
@@ -154,8 +161,7 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 ## Ideas for next versions
 
 1. **Scheduled imports:** new S3 files are fetched and cleaned with a recipe automatically
-2. **Quality rules:** a project sets a minimum score, and a handoff below it is stopped
-3. **Compare two versions** of a dataset side by side
-4. **Shared dashboards** built from kept charts
-5. **More sources:** databases, Google Drive and web services
-6. **DuckDB engine** for files too large for memory
+2. **Compare two versions** of a dataset side by side
+3. **Shared dashboards** built from kept charts
+4. **More sources:** databases, Google Drive and web services
+5. **DuckDB engine** for files too large for memory

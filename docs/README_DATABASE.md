@@ -13,7 +13,7 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 | subscriptions | id P, company_id F, type, start_date, allotted_days |
 | users | id P, company_id F, name, email, role, password_hash, must_change_password, temp_password_expires_at, totp_secret, totp_enabled, totp_last_step, encryption_public_key, signing_public_key, active, created_at |
 | alerts | id P, user_id F, message, link, created_at, read_at |
-| channels | id P, company_id F, manager_id F, name, purpose, status, contract_address, created_at |
+| channels | id P, company_id F, manager_id F, name, purpose, status, contract_address, quality_rules, created_at |
 | login_sessions | token_hash P, user_id F, mfa_ok, expires_at |
 | one_time_tokens | token_hash P, user_id F, purpose, expires_at, used_at |
 | ai_requests | id P, company_id F, user_id F, project_id F, feature, model, tokens_used, created_at |

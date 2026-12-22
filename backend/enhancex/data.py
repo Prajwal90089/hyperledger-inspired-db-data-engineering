@@ -195,7 +195,8 @@ def profile(df: pd.DataFrame) -> dict:
                 pii = next((p for p, rx in PII.items() if sample.head(200).str.match(rx).mean() > 0.8 and (p == "email" or uniq > n * 0.3)), None)
                 if pii and not (pii == "phone" and target):
                     info["pii"] = pii
-        if "pii" not in info and k in ("text", "date") and any(p in c.lower() for p in PII_NAMES):
+        masked = k == "text" and s.dropna().astype("str").head(500).str.contains("***", regex=False).mean() > 0.8  # by the masking filter
+        if "pii" not in info and not masked and k in ("text", "date") and any(p in c.lower() for p in PII_NAMES):
             info["pii"] = "personal detail"
         columns.append(info)
     blank_cols = [c["name"] for c in columns if c["blanks"]]
@@ -224,10 +225,13 @@ def profile(df: pd.DataFrame) -> dict:
     }
 
 
+MEASURES = ("rows", "column_count", "duplicates", "missing_cells", "score")
+
+
 def measures(df: pd.DataFrame) -> dict:
     """The few numbers tracked after each step."""
     p = profile(df)
-    return {k: p[k] for k in ("rows", "column_count", "duplicates", "missing_cells", "score")}
+    return {k: p[k] for k in MEASURES}
 
 
 def sha256(data: bytes) -> str:

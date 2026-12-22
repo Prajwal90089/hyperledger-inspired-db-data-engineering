@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .. import ai, auth, data, features, filters, kernel, practice, service, vault, workspace
 from ..auth import current_user, get_project, require
 from ..db import Dataset, Handoff, Notebook, Project, Recipe, User, WorkSession, get_db, now
+from ..quality import Rules, check
 from .datasets import hand_over, open_project
 
 router = APIRouter()
@@ -100,10 +101,12 @@ def state(db: Session, s: WorkSession) -> dict:
     d = db.get(Dataset, s.dataset_id)
     p = db.get(Project, d.project_id)
     h = db.scalar(select(Handoff).where(Handoff.dataset_id == d.id))
-    team = auth.team_of(db, db.get(User, s.user_id), p.id)
-    return {"id": s.id, "dataset": {"id": d.id, "name": d.name, "category": d.category, "sha256": d.data_sha256}, "project": {"id": p.id, "name": p.name}, "layer": team.layer,
+    team, profile = auth.team_of(db, db.get(User, s.user_id), p.id), workspace.profile(s)
+    kinds = {2: ["business_ready", "gold_layer"], 3: ["final"]}.get(team.layer, [])
+    applies = [k for k in p.quality_rules.get("applies_to", []) if k in kinds]
+    return {"id": s.id, "quality": {"applies_to": applies, "checks": check(Rules(**p.quality_rules), profile)} if applies else None, "dataset": {"id": d.id, "name": d.name, "category": d.category, "sha256": d.data_sha256}, "project": {"id": p.id, "name": p.name}, "layer": team.layer,
             "steps": s.steps, "current": s.current, "notebooks": kernel.available(),
-            "handoff": {"id": h.id, "status": h.status} if h else None, "profile": workspace.profile(s)}
+            "handoff": {"id": h.id, "status": h.status} if h else None, "profile": profile}
 
 
 @router.get("/filters")
@@ -357,7 +360,11 @@ def save(body: Save, s: WorkSession = Depends(real_only), user: User = Depends(e
         df = df[list(dict.fromkeys(body.columns))]
     if not len(df):
         raise HTTPException(422, "The dataset has no rows left")
-    m = data.measures(df)
+    profile = data.profile(df)
+    m = {k: profile[k] for k in data.MEASURES}
+    checks = check(Rules(**p.quality_rules), profile) if body.category in p.quality_rules.get("applies_to", []) else []
+    if failed := [c for c in checks if not c["ok"]]:
+        raise HTTPException(422, "Quality rules not met. " + ". ".join(f"{c['rule']} ({c['now']})" for c in failed))
     if body.category != "final" and not body.acknowledge and (m["duplicates"] or m["missing_cells"]):
         raise HTTPException(409, f"There are still {m['duplicates']:,} duplicate rows and {m['missing_cells']:,} missing values")
     steps = [x["name"] for x in s.steps[: s.current]]
@@ -368,7 +375,7 @@ def save(body: Save, s: WorkSession = Depends(real_only), user: User = Depends(e
         next_team = service.team(db, p.id, 3) if body.category == "gold_layer" else None
         d = service.save_dataset(
             db, dataset_id=dataset_id, key=key, enc=enc, project=p, by=user, own_team=team, parent=parent, category=body.category, name=body.name, tag=body.tag.strip(),
-            recipients=service.members(db, next_team) if next_team else [user], file_type="parquet", file_name=body.name + ".parquet", summary={**m, "steps": steps},
+            recipients=service.members(db, next_team) if next_team else [user], file_type="parquet", file_name=body.name + ".parquet", summary={**m, "steps": steps, "rules_passed": len(checks)},
             message=f"{body.name} is ready for the Gold team. Your key file is attached." if next_team else f"You saved {body.name}. Your key file is attached, in case you want to open it again.")
         if next_team:
             hand_over(db, d, team, next_team, user)

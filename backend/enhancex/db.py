@@ -116,6 +116,7 @@ class Project(Base):
     purpose: Mapped[str] = mapped_column(default="")
     status: Mapped[str] = mapped_column(default="active")  # active | completed
     contract_address: Mapped[str | None]
+    quality_rules: Mapped[dict] = mapped_column(default=dict)  # see quality.Rules
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 

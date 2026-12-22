@@ -15,7 +15,7 @@ Unlocking a dataset returns a `session_id` that only that person can use. It clo
 
 | Request | Body or result |
 |---|---|
-| `GET /sessions/{id}` | Steps, column statistics, quality score, suggested fixes |
+| `GET /sessions/{id}` | Steps, column statistics, quality score, suggested fixes, and `quality` with the project's rules |
 | `DELETE /sessions/{id}` | Locks and wipes the working copy |
 | `GET /sessions/{id}/rows?offset=&limit=` | Table rows |
 | `GET /filters` | Every filter with its settings and explanation |
@@ -24,7 +24,7 @@ Unlocking a dataset returns a `session_id` that only that person can use. It clo
 | `POST /sessions/{id}/goto/{step}` | Undo or redo to any step |
 | `GET /sessions/{id}/steps/{step}` | What a past step did |
 | `POST /sessions/{id}/chart` | `kind` (`bar`, `line`, `scatter`, `histogram`, `box`), `x`, `y`, `agg`, `bins` |
-| `POST /sessions/{id}/save` | `category` (`business_ready`, `gold_layer`, `final`), `name`, `tag`, `columns`, `acknowledge` |
+| `POST /sessions/{id}/save` | `category` (`business_ready`, `gold_layer`, `final`), `name`, `tag`, `columns`, `acknowledge`. Answers 422 if the project's quality rules are not met, whatever `acknowledge` says |
 | `GET /projects/{id}/recipes`, `POST /sessions/{id}/recipes`, `POST /sessions/{id}/replay` | Save steps and use them again |
 
 ## Notebook

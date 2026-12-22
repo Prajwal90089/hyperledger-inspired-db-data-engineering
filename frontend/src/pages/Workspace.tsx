@@ -7,6 +7,7 @@ import { useKeys } from "./Keys";
 import { Notebook } from "./Notebook";
 import { downloadExample, Experiments } from "./Practice";
 import { decideHandoff } from "./Project";
+import { RuleChecks } from "./Rules";
 
 export function Workspace() {
   const { id } = useParams(), go = useNavigate(), needKeys = useKeys();
@@ -52,6 +53,7 @@ function Save({ s, start, onClose }: any) {
   const all = s.profile.columns.map((c: any) => c.name);
   const [f, setF] = useState({ category: s.layer === 3 ? "final" : "business_ready", name: s.dataset.name.replace(/\.\w+$/, ""), tag: start.tag, columns: start.columns ?? all }), [warn, setWarn] = useState("");
   const [busy, run] = useAction(), go = useNavigate();
+  const broken = s.quality?.applies_to.includes(f.category) ? s.quality.checks.filter((c: any) => !c.ok) : [];
   const submit = (acknowledge: boolean) => run(async () => {
     try {
       await post(`/sessions/${s.id}/save`, { ...f, acknowledge });
@@ -70,6 +72,7 @@ function Save({ s, start, onClose }: any) {
         <Field label="Name"><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Tag" hint={s.layer === 3 ? "Pick one or type your own" : undefined}><input list="tags" value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} /></Field><datalist id="tags"><option value="Linear Regression" /><option value="Logistic Regression" /><option value="Analytics" /></datalist>
         <div className="field" style={{ fontWeight: 600, fontSize: 13 }}>Columns to include<Columns all={all} value={f.columns} onChange={(columns) => setF({ ...f, columns })} /></div>
+        {broken.length > 0 && <div className="notice warn">This data does not meet the project's quality rules yet: {broken.map((c: any) => `${c.rule} (${c.now})`).join("; ")}.</div>}
         {warn && <div className="notice warn stack"><span>{warn}. Clean them first, or save anyway.</span><div><button type="button" className="btn small" disabled={busy} onClick={() => submit(true)}>Save anyway</button></div></div>}
         <button className="btn primary" disabled={busy || !f.columns.length}>{busy ? "Encrypting…" : "Encrypt and save"}</button>
       </Form>
@@ -130,6 +133,7 @@ function Clean({ s, setState, ai, trend }: any) {
             {(s.profile.fixes.length > 0 || ai) && <section className="card"><div className="row between"><h2>Suggested fixes</h2>{ai && <button className="btn small" disabled={busy} onClick={() => run(async () => setTips((await post(`/sessions/${s.id}/ai/clean`)).suggestions))}>{busy ? "Working…" : "Ask Claude"}</button>}</div>
               {tips?.map((f, i) => <div key={"t" + i} className="fix"><div className="grow"><b>{f.name}</b><div className="muted">Claude: {f.why}</div></div><button className="btn small" onClick={() => choose(f.filter, byId[f.filter].params.some((x: any) => x.name === "columns") ? { columns: f.columns } : f.columns[0] ? { column: f.columns[0] } : {})}>Look</button></div>)}
               {s.profile.fixes.map((f: any, i: number) => <div key={i} className="fix"><div className="grow"><b>{byId[f.filter]?.name}</b><div className="muted">{f.why}</div></div><button className="btn small" disabled={busy || !byId[f.filter]} onClick={() => choose(f.filter, f.params)}>Look</button><button className="btn small primary" disabled={busy || !byId[f.filter]} onClick={() => apply(f.filter, f.params)}>Fix</button></div>)}</section>}
+            <RuleChecks quality={s.quality} />
             <Health s={s} trend={trend} />
             <Grid s={s} />
           </>

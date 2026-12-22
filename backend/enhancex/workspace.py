@@ -61,7 +61,7 @@ def push(s: WorkSession, df: pd.DataFrame, step: dict):
     s.steps = [*s.steps[: s.current], step]
     s.current = n
     p = profile(s)
-    s.steps = [*s.steps[:-1], {**step, "measures": {k: p[k] for k in ("rows", "column_count", "duplicates", "missing_cells", "score")}}]
+    s.steps = [*s.steps[:-1], {**step, "measures": {k: p[k] for k in data.MEASURES}}]
     publish(s.id, n)
 
 

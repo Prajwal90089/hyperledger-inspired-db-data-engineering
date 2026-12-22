@@ -38,6 +38,8 @@ Choose **Bring in raw data** and upload a file or pick one from S3. It is encryp
 
 Handle outliers before filling gaps with the mean, because one extreme value shifts it.
 
+If your manager has set **quality rules**, the Clean tab shows which ones your data meets, updated after every step. A result that breaks a rule cannot be saved.
+
 **Save result** offers two kinds:
 
 | Business Ready | Gold Layer |

@@ -5,6 +5,7 @@
 | `GET /projects` | Company members | Admins see all, managers their own, employees the ones they are in |
 | `POST /projects` | Manager | `name`, `purpose`, and lists of user IDs: `bronze`, `silver`, `gold`. Alerts everyone |
 | `GET /projects/{id}` | Project members | Teams, progress, S3 connections |
+| `PUT /projects/{id}/quality-rules` | Manager | `min_score`, `max_missing_pct`, `min_rows`, `no_duplicates`, `no_personal_details`, `required_columns`, `applies_to`. Send `{}` to turn the rules off |
 | `POST /projects/{id}/complete` | Manager | |
 | `POST /teams/{id}/members` | Manager | `user_id`. Sends key files for waiting datasets |
 | `DELETE /teams/{id}/members/{user_id}` | Manager | Replaces every key the person could use |
