@@ -141,9 +141,12 @@ Every filter shows a plain explanation, a before/after preview, rows affected, t
 - Claude suggests and the employee decides. It never changes data, approves, hands off or exports by itself.
 - Column sets are calculated by the statistical methods in section 4.3. Claude explains them and does not replace them.
 - AI is off until a company admin turns it on. The platform works fully without it.
-- By default, only column names, data types and summary statistics are sent. Sending sample rows needs separate permission **[OPEN: Q9]**. Summaries can still reveal sensitive values, so columns can be marked as never sent.
+- **[REQUIRED]** Only column names, data types and summary statistics are sent to Claude. Dataset rows are never sent, and there is no setting to allow it.
+- Summaries can still reveal real values (minimum, maximum, most common value, or statistics on very few rows). Leave these out for text and identifier columns and for small groups, and let columns be marked as never sent.
+- Notebook outputs and error messages can contain row data, so they are not sent automatically. Send only the code and the error type.
+- The chat works from statistics. For questions that need actual rows, it writes code for the employee to run, and the result stays in EnhanceX.
 - Encryption keys, key files, passwords and credentials are never sent.
-- Text inside datasets is untrusted. It must not be able to instruct the assistant.
+- Text from datasets, including column names, is untrusted. It must not be able to instruct the assistant.
 - AI-written code runs only when the employee runs it, inside the isolated notebook container.
 - Claude is called from the backend, which holds the API key. The notebook container never receives it.
 - Each company has usage limits, and each request is logged without its data content.
@@ -235,7 +238,7 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 | exports | export_id P, block_id F, destination, requested_by F, approved_by F, status, tx_hash |
 | s3_connections | connection_id P, channel_id F, bucket, role_arn |
 | alerts | alert_id P, user_id F, message, read_at |
-| ai_settings | company_id P and F, enabled, allow_sample_rows, monthly_limit |
+| ai_settings | company_id P and F, enabled, monthly_limit |
 | ai_requests | request_id P, user_id F, channel_id F, feature, model, tokens_used, created_at |
 
 **Rules**
@@ -369,7 +372,8 @@ Base path `/api/v1`. All endpoints except login, password reset and health need 
 - [ ] Company on/off setting, usage limits and usage view
 - [ ] Cleaning suggestions, code help, feature explanations, dataset questions and project summaries
 - [ ] Data limits enforced on the server, including never-sent columns
-- [ ] Tests for hostile text in datasets, blocked columns and AI turned off
+- [ ] Tests proving that no dataset rows, notebook outputs or blocked columns reach Claude
+- [ ] Tests for hostile text in column names and for AI turned off
 - [ ] Clear behaviour when the AI service is slow or unavailable
 
 ### M13. Production readiness
@@ -451,7 +455,6 @@ These are written alongside the module they describe, so that they match working
 | Q6 | What happens when a subscription ends? | Read-only access, no deletion without notice |
 | Q7 | Does data type "P" mean "previous"? | Yes |
 | Q8 | Can `BLOCKCHAIN_ARCHITECTURE.md` (mentioned in the Besu guide) be shared? | Contracts designed from section 6 |
-| Q9 | May Claude see sample rows, or only column details and statistics? | Only column details and statistics |
 
 ### Decided
 
@@ -459,3 +462,4 @@ These are written alongside the module they describe, so that they match working
 |---|---|
 | Q1 | One channel is one project, with three peers (Bronze, Silver and Gold teams) inside it |
 | Q2 | The platform is cloud-hosted and includes AI features using Claude |
+| Q9 | Claude receives only column details and statistics, never dataset rows |
