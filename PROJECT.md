@@ -2,7 +2,7 @@
 
 This is the single source of truth for EnhanceX. Anyone, human or AI, should read it fully before working on the project.
 
-**Status:** planning. No application code exists yet. Building starts only when the owner says **"start a build"**.
+**Status:** planning complete, waiting for the owner to start the build. No application code exists yet. Building starts only when the owner says **"start a build"**.
 
 ## 0. How to use this file (AI assistants: read first)
 
@@ -114,7 +114,7 @@ Every filter shows a plain explanation, a before/after preview, rows affected, t
 - **[REQUIRED]** The platform suggests matching column sets for each type of regression.
 - **[REQUIRED]** The employee picks a set, names it, and it is saved with a tag such as *Linear Regression*.
 - **[REQUIRED]** The employee can instead select features in the notebook and save the table with their own tags.
-- **[REQUIRED]** The final dataset can be transferred to S3 or downloaded.
+- **[REQUIRED]** The final dataset can be transferred to S3 or downloaded, after the manager approves it.
 
 | | Linear | Logistic |
 |---|---|---|
@@ -186,13 +186,15 @@ Each employee's key pair is created in their browser. The private key is protect
 
 The server does see data while processing it, so this is **not** end-to-end encryption.
 
-### Backup and recovery [PROPOSED]
+### Backup and recovery
+
+Items without a label are **[PROPOSED]**.
 
 - The backup is made when the key is made, encrypted by an AWS KMS master key, and stored apart from the data.
 - **Lost key file:** the manager approves, and the key is re-issued, locked to that employee.
 - **Stolen key file:** re-encrypt the data with a new key. Never just restore the old one.
 - Someone added to a team later, or who loses their private key, gets a re-issued key the same way.
-- **[OPEN: Q3]** The owner first asked for backups to be stored on the blockchain. The recommendation is a vault for the backup and only its fingerprint on-chain, because chain entries are permanent and copied to every node.
+- **[REQUIRED]** Backups are stored in the vault, and only their fingerprint goes on-chain. This replaces the earlier idea of storing backups on the blockchain, because chain entries are permanent and copied to every node.
 
 ## 6. Blockchain
 
@@ -222,7 +224,7 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 |---|---|
 | platform_admins | admin_id P, name, email, password_hash, must_change_password |
 | companies | company_id P, name, created_at |
-| subscriptions | subscription_id P, company_id F, type, start_date, allotted_days |
+| subscriptions | subscription_id P, company_id F, type, start_date, allotted_days, status |
 | users | user_id P, company_id F, name, email, password_hash, role, public_key, status |
 | channels | channel_id P, company_id F, manager_id F, name, purpose, contract_address, status |
 | peers | peer_id P, channel_id F, name, layer (1 Bronze, 2 Silver, 3 Gold), created_at |
@@ -246,6 +248,7 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 - Files live in encrypted storage. The database holds only paths and details.
 - Passwords are stored only as Argon2id hashes.
 - `block_index` starts at 0 and is unique within a channel, so each project has one continuous chain.
+- When a subscription ends, the company has read-only access. Nothing is deleted without notice.
 - Every query is limited to the user's company. Companies must never see each other's data.
 
 ## 8. Architecture
@@ -256,7 +259,7 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 | Backend API | Python, FastAPI |
 | Blockchain access | web3.py in the backend; Hardhat for contracts (the Besu guide's examples use ethers.js) |
 | Processing jobs | Python workers with a Redis-backed queue |
-| Data processing | pandas first; a larger engine such as Spark depends on Q4 |
+| Data processing | pandas first; designed for files up to a few GB. Larger files would need an engine such as Spark |
 | Notebooks | Jupyter kernels in isolated containers |
 | Database | PostgreSQL 16 |
 | File storage | S3, or S3-compatible storage |
@@ -310,7 +313,7 @@ Base path `/api/v1`. All endpoints except login, password reset and health need 
 - [ ] Company isolation tests
 
 ### M3. Admin panel
-- [ ] Companies and subscriptions
+- [ ] Companies and subscriptions, including read-only access after expiry
 - [ ] User creation and manager assignment
 - [ ] Project status overview without access to data
 
@@ -445,21 +448,18 @@ These are written alongside the module they describe, so that they match working
 
 **The complete flow is accepted when** a file from S3 passes through all three teams to export, each team can open only its own layer, a wrong or stolen key file fails, a lost key is recovered, a changed file is detected, and the ledger shows every step.
 
-## 14. Open questions
+## 14. Decisions
 
-| # | Question | Default if unanswered |
-|---|---|---|
-| Q3 | Key backup in a vault with only its fingerprint on Besu? | Yes |
-| Q4 | How large are the biggest files? | Up to a few GB, using pandas |
-| Q5 | Does the manager approve Gold data before it leaves? | Yes |
-| Q6 | What happens when a subscription ends? | Read-only access, no deletion without notice |
-| Q7 | Does data type "P" mean "previous"? | Yes |
-| Q8 | Can `BLOCKCHAIN_ARCHITECTURE.md` (mentioned in the Besu guide) be shared? | Contracts designed from section 6 |
-
-### Decided
+There are no open questions. Add new ones here with the label **[OPEN]**.
 
 | # | Decision |
 |---|---|
 | Q1 | One channel is one project, with three peers (Bronze, Silver and Gold teams) inside it |
 | Q2 | The platform is cloud-hosted and includes AI features using Claude |
+| Q3 | Key backups are kept in a vault, with only their fingerprint on Besu |
+| Q4 | Files up to a few GB are supported, using pandas |
+| Q5 | The manager approves Gold data before it is exported or downloaded |
+| Q6 | When a subscription ends, access becomes read-only, with no deletion without notice |
+| Q7 | Data type "P" means "previous" |
+| Q8 | Contracts are designed from section 6, unless the owner shares `BLOCKCHAIN_ARCHITECTURE.md` |
 | Q9 | Claude receives only column details and statistics, never dataset rows |
