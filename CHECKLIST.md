@@ -11,7 +11,7 @@ Version 1, 22 December 2026.
 
 | Test | Result |
 |---|---|
-| 97 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
+| 102 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
 | Full journey in a real browser: all roles, no page errors, phone size included | Passes |
 | Install from a fresh copy with the documented commands on Linux | Works |
 | Backup restored into an empty system, then every dataset decrypted | Works |
@@ -124,6 +124,15 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] Every change to the rules is recorded on the blockchain, and the teams are told
 - [x] Tests for each rule, exact limits, who may change rules, and a stopped handoff
 
+## Scheduled imports
+- [x] The manager chooses an S3 folder, how often to look, and a cleaning recipe (tested with a stand-in for AWS)
+- [x] New files are encrypted and handed to Silver, with key files mailed. Each version of a file comes in once
+- [x] The recipe is applied when Silver unlocks the file, and every step can be undone
+- [x] Unusable files and AWS outages are reported once, and do not hold up other files
+- [x] EnhanceX's own exports are never imported back
+- [x] Imports stop when the project is completed or the subscription ends
+- [x] Every import and every change to a schedule is recorded on the blockchain
+
 ## Enhancements added
 
 **Graphs**
@@ -160,8 +169,7 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 
 ## Ideas for next versions
 
-1. **Scheduled imports:** new S3 files are fetched and cleaned with a recipe automatically
-2. **Compare two versions** of a dataset side by side
-3. **Shared dashboards** built from kept charts
-4. **More sources:** databases, Google Drive and web services
-5. **DuckDB engine** for files too large for memory
+1. **Compare two versions** of a dataset side by side
+2. **Shared dashboards** built from kept charts
+3. **More sources:** databases, Google Drive and web services
+4. **DuckDB engine** for files too large for memory

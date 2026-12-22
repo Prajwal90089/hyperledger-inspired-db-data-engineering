@@ -1,4 +1,5 @@
 // Drives the real app in a browser, from the first admin login to an approved download.
+// The app needs EX_S3_ENDPOINT_URL=http://127.0.0.1:9911, EX_S3_ALLOW_PLATFORM_CREDENTIALS=true and any AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
 // Usage: MAIL_DIR=... BOOTSTRAP=... SHOTS=... node e2e/full-flow.cjs   (against a fresh, empty platform)
 const { chromium } = require("playwright");
 const { createHmac } = require("crypto");
@@ -51,6 +52,22 @@ function csv() {
   fs.writeFileSync(f, "sale_id,area_sqft,rooms,age_years,city,buyer_email,sold_on,price,premium\n" + rows.map((x) => x.join(",")).join("\n"));
   return f;
 }
+
+// A stand-in for S3 with one bucket: lists files and serves them.
+const bucket = new Map();
+const s3 = require("http").createServer((req, res) => {
+  const url = new URL(req.url, "http://s3"), key = decodeURIComponent(url.pathname).split("/").slice(2).join("/");
+  if (!key) {
+    const list = [...bucket].filter(([k]) => k.startsWith(url.searchParams.get("prefix") ?? ""));
+    res.setHeader("Content-Type", "application/xml");
+    return res.end(`<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated><KeyCount>${list.length}</KeyCount>${list.map(([k, f]) => `<Contents><Key>${k}</Key><LastModified>${f.at}</LastModified><ETag>"${f.etag}"</ETag><Size>${f.body.length}</Size></Contents>`).join("")}</ListBucketResult>`);
+  }
+  const f = bucket.get(key);
+  if (!f) { res.statusCode = 404; return res.end(); }
+  res.setHeader("ETag", `"${f.etag}"`); res.setHeader("Last-Modified", new Date(f.at).toUTCString()); res.setHeader("Content-Length", f.body.length);
+  res.end(req.method === "HEAD" ? undefined : f.body);
+}).listen(9911, "127.0.0.1");
+const drop = (key, body) => bucket.set(key, { body, etag: require("crypto").createHash("md5").update(body).digest("hex"), at: new Date().toISOString() });
 
 (async () => {
   const browser = await chromium.launch(), errors = [], started = Date.now();
@@ -161,6 +178,7 @@ function csv() {
     await sana.locator(".cell").nth(1).scrollIntoViewIfNeeded(); await sana.locator(".out").first().getByRole("button", { name: "Chart" }).click(); await sana.shot("notebook-table-chart");
     say("notebook works");
     await sana.getByRole("tab", { name: "Clean" }).click(); await sana.locator(".rules").getByText("4 of 4 met").waitFor(); await sana.locator(".rules").scrollIntoViewIfNeeded(); await sana.shot("rules-met");
+    sana.once("dialog", (d) => d.accept("Monthly clean")); await sana.press_("Save steps as recipe"); await sana.getByText("Recipe saved").waitFor();
     for (const [kind, name] of [["Business Ready", "Houses clean"], ["Gold Layer", "Houses for models"]]) {
       await sana.press_("Save result"); const d = sana.locator("dialog"); await d.getByText(kind, { exact: true }).click(); await d.getByLabel("Name").fill(name); await d.getByRole("button", { name: "Encrypt and save" }).click();
       if (await d.getByRole("button", { name: "Save anyway" }).isVisible({ timeout: 1000 }).catch(() => false)) await d.getByRole("button", { name: "Save anyway" }).click();
@@ -183,6 +201,14 @@ function csv() {
     await mgr.getByRole("tab", { name: "Data trail" }).click(); await mgr.shot("data-trail");
     await mgr.getByRole("tab", { name: "Blockchain" }).click(); await mgr.waitForTimeout(3000); await mgr.press_("Check now"); await mgr.getByText("No changes found").waitFor(); await mgr.shot("blockchain");
     say("exported and verified");
+    drop("incoming/january.csv", fs.readFileSync(csv()));
+    await mgr.getByRole("tab", { name: "S3" }).click(); await mgr.getByLabel("Name").fill("Client files"); await mgr.getByLabel("Bucket").fill("client-files"); await mgr.getByLabel("Folder").fill("incoming/"); await mgr.press_("Connect"); await mgr.getByText("client-files/incoming/").waitFor();
+    await mgr.getByRole("tab", { name: "Imports" }).click(); await mgr.press_("New scheduled import"); const sd = mgr.locator("dialog");
+    await sd.getByLabel("Name", { exact: true }).fill("Monthly sales"); await sd.getByLabel("Clean with this recipe").first().selectOption({ label: "Monthly clean" }); await mgr.shot("new-import"); await mgr.press_("Schedule"); await mgr.getByRole("heading", { name: "Monthly sales" }).waitFor();
+    drop("incoming/february.csv", fs.readFileSync(csv())); await mgr.press_("Check now"); await mgr.getByRole("cell", { name: "february.csv" }).waitFor({ timeout: 30000 }); await mgr.shot("imports");
+    if (await mgr.getByRole("cell", { name: "january.csv" }).count()) throw new Error("A file from before the schedule was imported");
+    await unlock(sana, "sana@example.com", "february"); await sana.getByText("Monthly clean was applied").waitFor(); await sana.locator(".rules").getByText("4 of 4 met").waitFor(); await sana.shot("auto-cleaned");
+    say("scheduled import cleaned");
     await bala.getByRole("link", { name: "Practice" }).click(); await bala.getByRole("heading", { name: "Practice", exact: true }).waitFor(); await bala.shot("practice");
     if ((await bala.locator("article").count()) !== 6) throw new Error("Every layer needs two examples");
     const example = (t) => bala.locator("article", { has: bala.getByRole("heading", { name: t, exact: true }) });
@@ -208,7 +234,7 @@ function csv() {
     for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: path.join(SHOTS, `fail-${i++}.png`) }).catch(() => {});
     errors.push(e.stack);
   }
-  await browser.close(); fs.rmSync(tmp, { recursive: true, force: true });
+  s3.close(); s3.closeAllConnections(); await browser.close(); fs.rmSync(tmp, { recursive: true, force: true });
   if (errors.length) { console.error("FAILED\n" + [...new Set(errors)].join("\n")); process.exit(1); }
   say("PASSED");
 })();

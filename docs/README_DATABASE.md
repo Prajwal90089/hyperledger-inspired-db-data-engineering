@@ -21,6 +21,8 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 | notebooks | id P, project_id F, owner_id F, name, content, updated_at |
 | peers | id P, project_id F, layer, name, created_at |
 | recipes | id P, project_id F, created_by F, name, layer, steps, created_at |
+| import_schedules | id P, project_id F, connection_id F, created_by F, recipe_id F, name, folder, name_contains, every_minutes, active, error, last_run_at, next_run_at, created_at |
+| imported_files | id P, connection_id F, schedule_id F, dataset_id F, recipe_id F, key, etag, status, error, at |
 | s3_connections | id P, project_id F, name, bucket, prefix, region, role_arn |
 | peer_data | id P, project_id F, team_id F, created_by F, parent_id F, layer, category, name, tag, file_name, file_type, size_bytes, data_sha256, ciphertext_sha256, storage_path, version_status, summary, created_at |
 | peer_members | team_id P F, user_id P F, project_id F, added_at |
@@ -38,6 +40,7 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 - `emails` is the outbox. Bodies are encrypted, and deleted once sent.
 - `totp_secret`, notebook `content` and email `content` are encrypted with the master key.
 - `work_sessions` has either a `dataset_id` or a `sample`, which is an example from Practice.
+- `imported_files` has one row for each version of an S3 file, so it is brought in once. `existing` means it was there before the schedule.
 - `version_status` is `latest` or `previous`.
 
 ## Changing tables

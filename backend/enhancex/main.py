@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import kernel, workspace
-from .api import account, admin, datasets, practice, projects, work
+from .api import account, admin, datasets, imports, practice, projects, work
 from .config import settings
 from .db import SessionLocal
 
@@ -55,7 +55,7 @@ async def protect(request: Request, call_next):
     return response
 
 
-for module in (account, admin, projects, datasets, work, practice):
+for module in (account, admin, projects, datasets, imports, work, practice):
     app.include_router(module.router, prefix="/api/v1")
 
 

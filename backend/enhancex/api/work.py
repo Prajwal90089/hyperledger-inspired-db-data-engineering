@@ -150,6 +150,17 @@ def apply_step(s: WorkSession, body: FilterRun):
     workspace.push(s, after, {"filter": body.filter, "name": filters.FILTERS[body.filter]["name"], "params": params, "code": code})
 
 
+def run_recipe(s: WorkSession, r: Recipe) -> list[dict]:
+    """Applies every step it can, and returns the ones that do not fit this data."""
+    skipped = []
+    for step in r.steps:
+        try:
+            apply_step(s, FilterRun(filter=step["filter"], params=step["params"]))
+        except HTTPException as e:
+            skipped.append({"name": step["name"], "why": e.detail})
+    return skipped
+
+
 @router.post("/sessions/{session_id}/filters/apply")
 def apply(body: FilterRun, s: WorkSession = Depends(session), db: Session = Depends(get_db)):
     apply_step(s, body)
@@ -305,12 +316,7 @@ def replay(body: Replay, s: WorkSession = Depends(real_only), db: Session = Depe
     r = db.get(Recipe, body.recipe_id)
     if not r or r.project_id != db.get(Dataset, s.dataset_id).project_id:
         raise HTTPException(404, "Recipe not found")
-    skipped = []
-    for step in r.steps:
-        try:
-            apply_step(s, FilterRun(filter=step["filter"], params=step["params"]))
-        except HTTPException as e:
-            skipped.append({"name": step["name"], "why": e.detail})
+    skipped = run_recipe(s, r)
     db.commit()
     return {**state(db, s), "skipped": skipped}
 

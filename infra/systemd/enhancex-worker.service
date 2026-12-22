@@ -1,5 +1,5 @@
 [Unit]
-Description=EnhanceX worker (mail and blockchain)
+Description=EnhanceX worker (mail, blockchain and scheduled imports)
 After=network-online.target
 Wants=network-online.target
 

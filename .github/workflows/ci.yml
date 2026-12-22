@@ -23,7 +23,8 @@ jobs:
       - name: Full journey in a browser
         run: |
           (cd backend && .venv/bin/enhancex-admin bootstrap --email root@example.com > "$RUNNER_TEMP/bootstrap.txt")
-          infra/dev.sh run > "$RUNNER_TEMP/app.log" 2>&1 &
+          printf 'EX_S3_ENDPOINT_URL=http://127.0.0.1:9911\nEX_S3_ALLOW_PLATFORM_CREDENTIALS=true\n' >> backend/.env  # the test's stand-in for S3
+          AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test infra/dev.sh run > "$RUNNER_TEMP/app.log" 2>&1 &
           for _ in $(seq 60); do curl -sf localhost:8000/api/v1/health/ready && break; sleep 1; done
           cd frontend && npm i --no-save --silent playwright && npx playwright install --with-deps chromium
           MAIL_DIR=../backend/var/mail BOOTSTRAP="$RUNNER_TEMP/bootstrap.txt" SHOTS=shots node e2e/full-flow.cjs || { tail -50 "$RUNNER_TEMP/app.log"; exit 1; }

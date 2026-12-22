@@ -27,7 +27,7 @@ Lost the key file, or think someone else has it? Use **Key problem**.
 
 ## Bronze
 
-Choose **Bring in raw data** and upload a file or pick one from S3. It is encrypted at once, and the Silver team gets the key files.
+Choose **Bring in raw data** and upload a file or pick one from S3. It is encrypted at once, and the Silver team gets the key files. Your manager can also schedule this. The **Imports** tab shows what came in.
 
 ## Silver
 
@@ -37,6 +37,8 @@ Choose **Bring in raw data** and upload a file or pick one from S3. It is encryp
 - **Recipes:** save your steps and use them on the next file.
 
 Handle outliers before filling gaps with the mean, because one extreme value shifts it.
+
+Files marked **Automatic import** may come with a recipe. Its steps are applied when you unlock the file. Check them in the Steps list, and undo any that do not fit. If a step could not be used, a message says why.
 
 If your manager has set **quality rules**, the Clean tab shows which ones your data meets, updated after every step. A result that breaks a rule cannot be saved.
 

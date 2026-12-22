@@ -74,6 +74,7 @@ Each step writes a ledger entry. If a team rejects what it received, the work re
 ### 4.1 Bronze: raw data
 
 - **[REQUIRED]** Import CSV and Excel from S3, or upload by hand.
+- A manager can schedule S3 imports. New files are encrypted and handed to Silver automatically. A chosen recipe is applied when Silver unlocks the file, so stored data is still opened only with a person's key file.
 - **[REQUIRED]** Encrypt with AES-256-GCM immediately on arrival.
 - **[REQUIRED]** Generate the key file and mail it automatically to that project's Silver team.
 - **[PROPOSED]** Keep raw content unchanged. Check file type and size, scan for malware, and record source, time and hash.

@@ -9,15 +9,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import auth, crypto, data, ledger, service, vault, workspace
+from .. import auth, crypto, data, imports, ledger, service, vault, workspace
 from ..auth import current_user, get_project, managed_project, require, require_signature
 from ..config import settings
 from ..db import (
     Dataset,
     Export,
     Handoff,
+    ImportedFile,
     KeyRecipient,
     Project,
+    Recipe,
     RecoveryRequest,
     S3Connection,
     Team,
@@ -80,8 +82,9 @@ def view(db: Session, d: Dataset, user: User) -> dict:
     h = db.scalar(select(Handoff).where(Handoff.dataset_id == d.id))
     key = service.active_key(db, d)
     mine = db.get(KeyRecipient, (key.id, user.id))
+    came = db.scalar(select(ImportedFile).where(ImportedFile.dataset_id == d.id)) if d.layer == 1 else None
     return {
-        "id": d.id, "parent_id": d.parent_id, "layer": d.layer, "category": d.category, "name": d.name, "tag": d.tag, "file_name": d.file_name, "size": d.size_bytes,
+        "automatic": bool(came and came.schedule_id), "id": d.id, "parent_id": d.parent_id, "layer": d.layer, "category": d.category, "name": d.name, "tag": d.tag, "file_name": d.file_name, "size": d.size_bytes,
         "sha256": d.data_sha256, "version": d.version_status, "created_at": d.created_at, "created_by": db.get(User, d.created_by).name, "own": d.created_by == user.id, "summary": d.summary,
         "handoff": {"id": h.id, "status": h.status, "reason": h.reason, "to_layer": d.layer + 1, "by": db.get(User, h.decided_by).name if h.decided_by else None} if h else None,
         "key": {"mine": bool(mine), "sent": bool(mine and mine.sent_at), "fingerprint": key.fingerprint},
@@ -117,13 +120,16 @@ def check_start(head: bytes, ext: str):
         raise HTTPException(422, f"The content of this file is not {ext}")
 
 
-def finish_raw(db: Session, user: User, p: Project, t: Team, dataset_id: str, key: bytes, enc: crypto.Encryptor, name: str, ext: str) -> dict:
+def finish_raw(db: Session, user: User, p: Project, t: Team, dataset_id: str, key: bytes, enc: crypto.Encryptor, name: str, ext: str, record=None, extra: str = "") -> dict:
+    """`record` can add its own rows to the same transaction."""
     enc.finish()
     silver = service.team(db, p.id, 2)
     d = service.save_dataset(
         db, dataset_id=dataset_id, key=key, enc=enc, project=p, by=user, own_team=t, recipients=service.members(db, silver), category="raw", name=name, file_type=ext, file_name=name,
-        message=f"New raw data is ready for the Silver team: {name}. Your key file is attached.")
+        message=f"New raw data is ready for the Silver team: {name}. Your key file is attached.{extra}")
     hand_over(db, d, t, silver, user)
+    if record:
+        record(d)
     db.commit()
     return {"id": d.id}
 
@@ -182,15 +188,28 @@ def s3_files(connection_id: str, user: User = Depends(current_user), db: Session
 
 @router.post("/projects/{project_id}/datasets/import", status_code=201)
 def import_s3(project_id: str, body: Import, user: User = Depends(employee), db: Session = Depends(get_db)):
-    p, t = bronze_team(db, user, project_id)
+    p, _ = bronze_team(db, user, project_id)
     c = connection(db, p.id, body.connection_id)
     if not body.key.startswith(c.prefix):
         raise HTTPException(403, "That file is outside the connected folder")
-    name = PurePosixPath(body.key).name
+    def record(d: Dataset):
+        imports.remember(db, c.id, body.key, etag, status="imported", dataset_id=d.id)
+
+    try:
+        client = service.s3_client(c, p.company_id)
+        etag = client.head_object(Bucket=c.bucket, Key=body.key)["ETag"]
+        return fetch_s3(db, client, c, p, user, body.key, etag, record)
+    except (ClientError, BotoCoreError) as e:
+        raise aws_problem(e) from None
+
+
+def fetch_s3(db: Session, client, c: S3Connection, p: Project, user: User, key_name: str, etag: str, record, extra: str = "") -> dict:
+    """Encrypts one S3 file as it arrives and hands it to Silver. Fails if the file changed since it was listed."""
+    name = PurePosixPath(key_name).name[:200]
     ext = file_kind(name)
     dataset_id, key, enc = service.new_encryptor(p.id)
     try:
-        obj = service.s3_client(c, p.company_id).get_object(Bucket=c.bucket, Key=body.key)
+        obj = client.get_object(Bucket=c.bucket, Key=key_name, IfMatch=etag)
         if obj["ContentLength"] > settings().max_upload_mb * 1024 * 1024:
             raise HTTPException(413, f"Files can be up to {settings().max_upload_mb} MB")
         head = b""
@@ -198,10 +217,7 @@ def import_s3(project_id: str, body: Import, user: User = Depends(employee), db:
             head = head or part[:4096]
             enc.update(part)
         check_start(head, ext)
-        return finish_raw(db, user, p, t, dataset_id, key, enc, name, ext)
-    except (ClientError, BotoCoreError) as e:
-        enc.abort()
-        raise aws_problem(e) from None
+        return finish_raw(db, user, p, service.team(db, p.id, 1), dataset_id, key, enc, name, ext, record, extra)
     except BaseException:
         enc.abort()
         raise
@@ -235,10 +251,17 @@ def unlock(dataset_id: str, body: Unlock, user: User = Depends(employee), db: Se
     db.add(s)
     db.flush()
     workspace.create(s.id, df)
+    came, recipe = db.scalar(select(ImportedFile).where(ImportedFile.dataset_id == d.id)), None
+    skipped = []
+    if came and came.recipe_id and t.layer == 2:
+        from .work import run_recipe  # that module needs this one
+
+        recipe = db.get(Recipe, came.recipe_id)
+        skipped = run_recipe(s, recipe)
     recipient.last_used_at = now()
     ledger.append(db, p.id, "KEY_USED", {"dataset": d.id, "key_fingerprint": record.fingerprint}, user.id)
     db.commit()
-    return {"session_id": s.id}
+    return {"session_id": s.id, "recipe": recipe.name if recipe else None, "skipped": skipped}
 
 
 @router.post("/handoffs/{handoff_id}/decide")

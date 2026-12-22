@@ -284,6 +284,43 @@ class Recipe(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class ImportSchedule(Base):
+    """Looks in an S3 folder every so often and brings in new files."""
+
+    __tablename__ = "import_schedules"
+    id: Mapped[str] = pk()
+    project_id: Mapped[str] = fk("channels.id")
+    connection_id: Mapped[str] = fk("s3_connections.id")
+    created_by: Mapped[str] = fk("users.id")
+    recipe_id: Mapped[str | None] = fk("recipes.id")  # applied when Silver unlocks the file
+    name: Mapped[str]
+    folder: Mapped[str] = mapped_column(default="")  # inside the connection's folder
+    name_contains: Mapped[str] = mapped_column(default="")
+    every_minutes: Mapped[int]
+    active: Mapped[bool] = mapped_column(default=True)
+    error: Mapped[str] = mapped_column(default="")
+    last_run_at: Mapped[datetime | None]
+    next_run_at: Mapped[datetime] = mapped_column(default=now)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class ImportedFile(Base):
+    """One version of an S3 file, so that it is brought in only once."""
+
+    __tablename__ = "imported_files"
+    __table_args__ = (UniqueConstraint("connection_id", "key", "etag"),)
+    id: Mapped[str] = pk()
+    connection_id: Mapped[str] = fk("s3_connections.id")
+    schedule_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("import_schedules.id", ondelete="SET NULL"), index=True)
+    dataset_id: Mapped[str | None] = fk("peer_data.id")
+    recipe_id: Mapped[str | None] = fk("recipes.id")
+    key: Mapped[str]
+    etag: Mapped[str]
+    status: Mapped[str]  # existing (there before the schedule) | imported | failed
+    error: Mapped[str] = mapped_column(default="")
+    at: Mapped[datetime] = mapped_column(default=now)
+
+
 class Notebook(Base):
     __tablename__ = "notebooks"
     __table_args__ = (UniqueConstraint("project_id", "owner_id", "name"),)

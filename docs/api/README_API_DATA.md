@@ -37,6 +37,18 @@ Unlocking a dataset returns a `session_id` that only that person can use. It clo
 
 Inside a cell, `df` is the table, `load()` reads it again, and `save(df)` stores the result as the next step.
 
+## Scheduled imports
+
+| Request | Who | Body or result |
+|---|---|---|
+| `GET /projects/{id}/imports` | Project members | Schedules, Silver recipes and the latest files |
+| `POST /projects/{id}/imports` | Manager | `name`, `connection_id`, `folder`, `name_contains`, `every_minutes` (15, 60, 360 or 1440), `recipe_id`, `include_existing` |
+| `PATCH /imports/{id}` | Manager | Any of `active`, `every_minutes`, `recipe_id` |
+| `POST /imports/{id}/run` | Manager | Checks within a few seconds |
+| `DELETE /imports/{id}` | Manager | Files that already came in stay |
+
+`POST /datasets/{id}/unlock` also returns `recipe` and `skipped`, the recipe steps that did not fit.
+
 ## Practice
 
 Example data for learning. Open to every employee, for every layer.

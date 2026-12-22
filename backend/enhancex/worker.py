@@ -1,9 +1,11 @@
-"""Background worker: mirrors ledger blocks to Besu and sends queued email. Run exactly one chain writer."""
+"""Background worker: mirrors ledger blocks to Besu, sends queued email and runs scheduled imports. Run exactly one chain writer."""
+import threading
 import time
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from . import imports
 from .chain import Chain
 from .config import settings
 from .db import LedgerBlock, Project, SessionLocal
@@ -62,8 +64,20 @@ def run_once() -> int:
         return work
 
 
+def importer():
+    """Runs beside the main loop, so a large download does not hold up mail or the blockchain."""
+    while True:
+        try:
+            with SessionLocal() as db:
+                imports.run_due(db)
+        except Exception as e:  # noqa: BLE001 - keep running through outages
+            print(f"imports: {type(e).__name__}")
+        time.sleep(5)
+
+
 def main():
     print("EnhanceX worker started")
+    threading.Thread(target=importer, daemon=True).start()
     while True:
         try:
             busy = run_once()
