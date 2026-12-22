@@ -334,7 +334,7 @@ def run(filter_id: str, params: dict, df: pd.DataFrame) -> tuple[pd.DataFrame, s
     return after, code, clean
 
 
-def compare(before: pd.DataFrame, after: pd.DataFrame) -> dict:
+def compare(before: pd.DataFrame, after: pd.DataFrame, chosen=()) -> dict:
     """What a step did: counts, sample rows and chart data."""
     shared = [c for c in before.columns if c in after.columns]
     added = [c for c in after.columns if c not in before.columns]
@@ -347,7 +347,9 @@ def compare(before: pd.DataFrame, after: pd.DataFrame) -> dict:
     removed = before.index.difference(after.index)
 
     charts = []
-    outcome = [("Unchanged", int(len(kept) - changed_rows.sum())), ("Changed", int(changed_rows.sum())), ("Removed", len(removed))]
+    # Marking filters only add a true/false column, so count marked rows instead of saying nothing changed.
+    marked = after.loc[kept, [c for c in added if c.endswith("_outlier")]].astype(bool).any(axis=1) & ~changed_rows
+    outcome = [("Unchanged", int((~changed_rows & ~marked).sum())), ("Changed", int(changed_rows.sum())), *([("Marked", int(marked.sum()))] if marked.any() else []), ("Removed", len(removed))]
     charts.append({"type": "split", "title": "What happened to each row", "parts": [{"label": k, "value": v} for k, v in outcome]})
 
     def gaps(df, c):
@@ -358,7 +360,7 @@ def compare(before: pd.DataFrame, after: pd.DataFrame) -> dict:
         charts.append({"type": "grouped_bar", "title": "Missing values by column", "categories": gap_cols,
                        "series": [{"name": "Before", "values": [gaps(before, c) for c in gap_cols]}, {"name": "After", "values": [gaps(after, c) for c in gap_cols]}]})
     numeric = [c for c in shared if data.kind(before[c]) == "number" and data.kind(after[c]) == "number"]
-    focus = [c for c in numeric if c in changed_cols] or ([c for c in numeric if c + "_outlier" in added or c + "_in_range" in added]) or (numeric if len(removed) else [])
+    focus = [c for c in numeric if c in changed_cols] or ([c for c in numeric if c + "_outlier" in added or c + "_in_range" in added]) or ([c for c in numeric if c in chosen] or numeric if len(removed) else [])
     for c in focus[:4]:
         h = data.histogram(before[c])
         if not h["edges"]:
@@ -366,15 +368,15 @@ def compare(before: pd.DataFrame, after: pd.DataFrame) -> dict:
         inside = data.histogram(after[c], edges=np.array(h["edges"]))
         chart = {"type": "histogram", "title": f"Distribution of {c}", "x": c, "edges": h["edges"], "clipped": h["clipped"],
                  "series": [{"name": "Before", "values": h["counts"]}, {"name": "After", "values": inside["counts"]}]}
-        flag = after.get(c + "_outlier")
+        flag = after[c + "_outlier"] if c + "_outlier" in added else None
         if flag is not None and flag.any() and not flag.all():
             ok = after.loc[~flag.astype(bool), c].dropna()
             chart["marks"] = [{"label": "Lowest normal", "value": float(ok.min())}, {"label": "Highest normal", "value": float(ok.max())}]
             chart["series"] = [{"name": "Normal", "values": data.histogram(ok, edges=np.array(h["edges"]))["counts"]},
                                {"name": "Outlier", "values": data.histogram(after.loc[flag.astype(bool), c], edges=np.array(h["edges"]))["counts"]}]
-            chart["stacked"] = True
+            chart["stacked"], chart["note"] = True, "The dashed lines show the lowest and highest normal values."
         charts.append(chart)
-    for c in [c for c in added if data.kind(after[c]) == "boolean"][:3]:
+    for c in [c for c in added if data.kind(after[c]) == "boolean" and not (c.endswith("_outlier") and len(charts) > 1)][:3]:
         yes = int(after[c].fillna(False).sum())
         charts.append({"type": "split", "title": c, "parts": [{"label": "True", "value": yes}, {"label": "False", "value": len(after) - yes}]})
     for c in [c for c in changed_cols if data.kind(before[c]) == "text" and data.kind(after[c]) == "text" and before[c].nunique() <= 60][:2]:

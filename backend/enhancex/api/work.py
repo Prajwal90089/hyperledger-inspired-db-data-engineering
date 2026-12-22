@@ -123,8 +123,8 @@ def run_filter(body: FilterRun, df: pd.DataFrame):
 @router.post("/sessions/{session_id}/filters/preview")
 def preview(body: FilterRun, s: WorkSession = Depends(session)):
     before = workspace.table(s)
-    after, code, _ = run_filter(body, before)
-    return {**filters.compare(before, after), "code": code}
+    after, code, params = run_filter(body, before)
+    return {**filters.compare(before, after, params.get("columns") or [params.get("column")]), "code": code}
 
 
 def apply_step(s: WorkSession, body: FilterRun):
@@ -156,9 +156,10 @@ def step_detail(step: int, s: WorkSession = Depends(reader)):
         raise HTTPException(404, "No such step")
     before, after = workspace.table(s, step - 1), workspace.table(s, step)
     # Stored steps have fresh row numbers, so rebuild the link for filters by running them again.
+    params = s.steps[step - 1]["params"]
     if s.steps[step - 1].get("filter"):
-        after, _, _ = filters.run(s.steps[step - 1]["filter"], s.steps[step - 1]["params"], before)
-    return {**filters.compare(before, after), "code": s.steps[step - 1]["code"], "name": s.steps[step - 1]["name"]}
+        after, _, _ = filters.run(s.steps[step - 1]["filter"], params, before)
+    return {**filters.compare(before, after, params.get("columns") or [params.get("column")]), "code": s.steps[step - 1]["code"], "name": s.steps[step - 1]["name"]}
 
 
 @router.post("/sessions/{session_id}/chart")

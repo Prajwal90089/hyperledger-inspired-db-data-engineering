@@ -2,6 +2,7 @@
 import hashlib
 import io
 import math
+import re
 import warnings
 from pathlib import Path
 
@@ -134,6 +135,10 @@ PII = {"email": r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$", "phone": r"^\+?[\d\s().-]{8,
 PII_NAMES = ("name", "email", "phone", "address", "dob", "birth", "ssn", "passport", "aadhaar", "pan_no")
 
 
+def plural(n: int, one: str, many: str = "") -> str:
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
 def profile(df: pd.DataFrame) -> dict:
     """Column statistics, a quality score and suggested fixes. Computed locally with no AI."""
     n, columns, fixes = len(df), [], []
@@ -144,17 +149,18 @@ def profile(df: pd.DataFrame) -> dict:
         missing, blanks, uniq = int(s.isna().sum()), int(blank_mask(s).sum()), int(s.astype("str").nunique())
         missing_cells += missing + blanks
         info = {"name": c, "kind": k, "missing": missing, "blanks": blanks, "unique": uniq, "missing_pct": round(100 * (missing + blanks) / n, 1) if n else 0}
+        info["id"] = bool(k != "date" and uniq == n and n > 20 and (k != "number" or (s.dropna() % 1 == 0).all()) and re.search(r"(^|[_ ])(id|key|code|no|number)$|Id$|ID$", c))
         if k == "number":
             v = s.dropna().astype(float)
             if len(v):
                 info["stats"] = {a: clean(float(getattr(v, a)())) for a in ("min", "max", "mean", "median", "std")}
                 info["histogram"] = histogram(v)
-                if v.nunique() > 10:
+                if v.nunique() > 10 and not info["id"]:
                     low, high = iqr_bounds(v)
                     info["outliers"] = int(((v < low) | (v > high)).sum())
-                    if info["outliers"]:
+                    if info["outliers"] and c + "_outlier" not in df.columns:
                         fixes.append({"filter": "outliers", "params": {"columns": [c], "method": "iqr", "action": "flag"},
-                                      "why": f"{info['outliers']:,} values in {c} are far from the rest. Flag them and check whether they are real"})
+                                      "why": f"{plural(info['outliers'], 'value')} in {c} far from the rest. This marks them so you can check whether they are real"})
         else:
             top = s.dropna().astype("str").value_counts().head(6)
             info["top"] = [{"label": str(i)[:60], "value": int(v)} for i, v in top.items()]
@@ -183,11 +189,11 @@ def profile(df: pd.DataFrame) -> dict:
     if blank_cols:
         order.append({"filter": "standardise_blanks", "params": {"columns": blank_cols}, "why": "Some empty values are hidden behind text such as \\N, - or N/A"})
     if duplicates:
-        order.append({"filter": "remove_duplicates", "params": {"columns": [], "keep": "first"}, "why": f"{duplicates:,} rows are exact copies"})
+        order.append({"filter": "remove_duplicates", "params": {"columns": [], "keep": "first"}, "why": plural(duplicates, "exact copy", "exact copies")})
     for method, k in (("median", "number"), ("mode", "text")):
         cols = [c["name"] for c in columns if c["kind"] == k and 0 < c["missing"] + c["blanks"] < 0.5 * n]
         if cols:
-            fixes.append({"filter": "fill_missing", "params": {"columns": cols, "method": method}, "why": f"{len(cols)} {k} column(s) have gaps"})
+            fixes.append({"filter": "fill_missing", "params": {"columns": cols, "method": method}, "why": f"Gaps in {', '.join(cols[:4])}{f' and {len(cols) - 4} more' if len(cols) > 4 else ''}. Filled with the {'middle value' if method == 'median' else 'most common value'}"})
     cells = max(1, n * len(df.columns))
     parts = {
         "Completeness": 100 * (1 - missing_cells / cells),

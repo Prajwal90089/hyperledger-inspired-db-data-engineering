@@ -31,8 +31,14 @@ class FeatureError(Exception):
     pass
 
 
+def _separates(groups: pd.Series, values: pd.Series) -> bool:
+    """True when every group covers its own range of values with no overlap, which real causes almost never do."""
+    g = values.dropna().groupby(groups).agg(["min", "max", "size"]).sort_values("min")
+    return len(g) > 1 and g["size"].min() >= 5 and bool((g["max"].iloc[:-1].to_numpy() < g["min"].iloc[1:].to_numpy()).all())
+
+
 def correlation(df: pd.DataFrame, method: str = "pearson") -> dict:
-    cols = [c for c in df.columns if data.kind(df[c]) in ("number", "boolean") and df[c].nunique() > 1][:30]
+    cols = [c for c in df.columns if data.kind(df[c]) in ("number", "boolean") and df[c].nunique() > 1 and not _id_like(df[c], c)][:30]
     if len(cols) < 2:
         raise FeatureError("At least two number columns with different values are needed")
     m = df[cols].astype("float64").corr(method=method)
@@ -175,7 +181,9 @@ def suggest(df: pd.DataFrame, target: str, task: str, k: int = 5, scoring: str |
 
     y_num = ytr if task == "linear" else pd.Series(pd.factorize(ytr)[0], index=ytr.index)
     link = {c: abs(float(np.corrcoef(ntr[c], y_num)[0, 1])) for c in numeric if ntr[c].std() > 0} if task == "linear" or ytr.nunique() == 2 else {}
-    leaks = [c for c, v in link.items() if v > 0.98]
+    leaks = {c: f"almost identical to {target} (correlation {v:.3f}), so it may give away the answer" for c, v in link.items() if v > 0.98}
+    split = [c for c in categorical if task == "linear" and _separates(xtr[c], ytr)] + [c for c in numeric if task == "logistic" and _separates(ytr, xtr[c])]
+    leaks |= {c: f"able to split {target} perfectly, so it was probably worked out from it" for c in split if c not in leaks}
     corr = ntr.corr().abs() if numeric else pd.DataFrame()
 
     safe = [c for c in ranked if c not in leaks] or ranked
@@ -217,7 +225,7 @@ def suggest(df: pd.DataFrame, target: str, task: str, k: int = 5, scoring: str |
         "target": target, "task": task, "scoring": scoring, "rows_used": len(df), "sets": unique, "skipped": skipped,
         "scores": [{"column": c, "score": round(100 * float(v) / top, 1), "vif": round(vif[c], 1) if c in vif else None,
                     "kind": "category" if c in categorical else "number"} for c, v in score.items()][:25],
-        "leakage": [{"column": c, "why": f"almost identical to {target} (correlation {link[c]:.3f}), so it may give away the answer"} for c in leaks],
+        "leakage": [{"column": c, "why": why} for c, why in leaks.items()],
         "note": "Scores come from a quarter of the rows that were kept aside. They are a guide, not a guarantee.",
     }
     if task == "logistic":

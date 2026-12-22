@@ -248,7 +248,7 @@ def approvals(project_id: str, user: User = Depends(manager), db: Session = Depe
 
     def about(r):
         d = db.get(Dataset, r.dataset_id)
-        return {"id": r.id, "dataset": d.name, "layer": d.layer, "category": d.category, "by": db.get(User, r.requested_by).name, "status": r.status, "reason": r.reason, "created_at": r.created_at}
+        return {"id": r.id, "dataset_id": d.id, "dataset": d.name, "layer": d.layer, "category": d.category, "by": db.get(User, r.requested_by).name, "status": r.status, "reason": r.reason, "created_at": r.created_at}
 
     return {"exports": [{**about(e), "destination": e.destination, "file_name": e.file_name, "error": e.error} for e in ex],
             "recoveries": [{**about(r), "kind": r.kind} for r in rec]}

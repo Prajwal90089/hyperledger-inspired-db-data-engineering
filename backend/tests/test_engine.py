@@ -65,6 +65,22 @@ def test_every_filter_is_covered():
     assert {c[0] for c in CASES} == set(filters.FILTERS)
 
 
+def test_columns_made_from_the_target_are_left_out():
+    r = np.random.default_rng(1)
+    df = pd.DataFrame({"area": r.normal(100, 20, 300), "city": r.choice(["a", "b"], 300)})
+    df["price"] = df.area * 10 + r.normal(0, 40, 300)
+    df["premium"] = np.where(df.price > 1000, "yes", "no")
+    linear, logistic = features.suggest(df, "price", "linear", 3, None), features.suggest(df, "premium", "logistic", 3, None)
+    assert [x["column"] for x in linear["leakage"]] == ["premium"] and [x["column"] for x in logistic["leakage"]] == ["price"]
+    assert all("premium" not in s["columns"] for s in linear["sets"])
+
+
+def test_removed_outliers_are_charted_for_the_chosen_column():
+    df = pd.DataFrame({"a": range(50), "b": [1.0] * 25 + [2.0] * 24 + [900.0]})
+    after, _, _ = filters.run("outliers", {"columns": ["b"], "action": "remove"}, df)
+    assert [c["x"] for c in filters.compare(df, after, ["b"])["charts"] if c["type"] == "histogram"] == ["b"]
+
+
 def test_parameters_cannot_inject_code():
     evil = "x'); import os; os.abort() #"
     out, code, _ = filters.run("replace_value", {"columns": ["city"], "find": evil, "replace": evil}, sample())
