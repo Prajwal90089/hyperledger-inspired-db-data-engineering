@@ -124,6 +124,31 @@ Every filter shows a plain explanation, a before/after preview, rows affected, t
 
 **[PROPOSED]** Also provide VIF, low-variance removal, RFE and Lasso, a reason for each suggestion, and a warning for likely data leakage. Present results as suggestions, not guarantees.
 
+### 4.4 Claude AI assistant
+
+**[REQUIRED]** EnhanceX includes AI features powered by Claude. The features and rules below are **[PROPOSED]**.
+
+| Where | What it does |
+|---|---|
+| Silver filters | Suggests cleaning steps, with reasons |
+| Notebook | Writes, explains and fixes Python code |
+| Gold | Explains suggested column sets in plain language |
+| Any workspace | Answers questions about the open dataset |
+| Manager panel | Summarises project progress |
+
+**Rules**
+
+- Claude suggests and the employee decides. It never changes data, approves, hands off or exports by itself.
+- Column sets are calculated by the statistical methods in section 4.3. Claude explains them and does not replace them.
+- AI is off until a company admin turns it on. The platform works fully without it.
+- By default, only column names, data types and summary statistics are sent. Sending sample rows needs separate permission **[OPEN: Q9]**. Summaries can still reveal sensitive values, so columns can be marked as never sent.
+- Encryption keys, key files, passwords and credentials are never sent.
+- Text inside datasets is untrusted. It must not be able to instruct the assistant.
+- AI-written code runs only when the employee runs it, inside the isolated notebook container.
+- Claude is called from the backend, which holds the API key. The notebook container never receives it.
+- Each company has usage limits, and each request is logged without its data content.
+- The model name is a configuration setting, chosen from Anthropic's current documentation at build time.
+
 ## 5. Encryption and keys
 
 ### Rules
@@ -210,6 +235,8 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 | exports | export_id P, block_id F, destination, requested_by F, approved_by F, status, tx_hash |
 | s3_connections | connection_id P, channel_id F, bucket, role_arn |
 | alerts | alert_id P, user_id F, message, read_at |
+| ai_settings | company_id P and F, enabled, allow_sample_rows, monthly_limit |
+| ai_requests | request_id P, user_id F, channel_id F, feature, model, tokens_used, created_at |
 
 **Rules**
 
@@ -232,6 +259,7 @@ P = primary key, F = foreign key. The structure (one channel per project, three 
 | File storage | S3, or S3-compatible storage |
 | Key vault | AWS KMS plus separate storage for wrapped backups |
 | Email | A transactional email service |
+| AI | Claude API, called only by the backend |
 
 **Notebook isolation is critical**, because users run their own code on the server. Every session needs its own container with no root access, no open internet, no access to the database, Besu or cloud credentials, and limits on CPU, memory, disk and time. The Besu guide's "no Docker" rule covers the blockchain nodes; notebooks do need containers.
 
@@ -260,6 +288,7 @@ Base path `/api/v1`. All endpoints except login, password reset and health need 
 | Ledger | `GET /projects/{id}/ledger`, `POST /datasets/{id}/verify` |
 | Jobs | `GET /jobs/{id}`, `POST /jobs/{id}/cancel` |
 | Alerts | `GET /alerts`, `POST /alerts/{id}/read` |
+| AI | `GET, PUT /companies/{id}/ai-settings`, `POST /sessions/{id}/ai/clean-suggestions`, `POST /sessions/{id}/ai/code`, `POST /sessions/{id}/ai/explain-features`, `POST /sessions/{id}/ai/chat`, `POST /projects/{id}/ai/summary`, `GET /companies/{id}/ai-usage` |
 | System | `GET /health/live`, `GET /health/ready` |
 
 ## 10. Module checklist
@@ -336,6 +365,13 @@ Base path `/api/v1`. All endpoints except login, password reset and health need 
 - [ ] Controlled, recorded downloads
 - [ ] Approval flow
 
+### M14. Claude AI assistant (built before M13)
+- [ ] Company on/off setting, usage limits and usage view
+- [ ] Cleaning suggestions, code help, feature explanations, dataset questions and project summaries
+- [ ] Data limits enforced on the server, including never-sent columns
+- [ ] Tests for hostile text in datasets, blocked columns and AI turned off
+- [ ] Clear behaviour when the AI service is slow or unavailable
+
 ### M13. Production readiness
 - [ ] Monitoring, logs without sensitive data, and alerting
 - [ ] Backups of database, files, keys and chain, with a tested restore
@@ -362,6 +398,8 @@ These are written alongside the module they describe, so that they match working
 | `docs/api/README_API_DATA.md` | S3, datasets, sessions, filters, features, notebooks, jobs, exports | Planned |
 | `docs/api/README_API_KEYS.md` | Unlock, recovery and rotation | Planned |
 | `docs/api/README_API_LEDGER.md` | Ledger and verification | Planned |
+| `docs/api/README_API_AI.md` | AI endpoints and settings | Planned |
+| `docs/README_AI.md` | What the assistant does, what data is sent, how to turn it off | Planned |
 | `docs/README_DATABASE.md` | Schema and migrations | Planned |
 | `docs/README_SECURITY.md` | Threats, encryption and key handling | Planned |
 | `docs/user/README_ADMIN.md`, `README_MANAGER.md`, `README_EMPLOYEE.md` | User guides for each panel | Planned |
@@ -398,7 +436,8 @@ These are written alongside the module they describe, so that they match working
 | 3 | M7, M8 | Raw data arrives, is encrypted, and reaches Silver |
 | 4 | M9, M10 | Cleaning by filter and notebook |
 | 5 | M11, M12 | The full flow to final export |
-| 6 | M13 | Ready for production |
+| 6 | M14 | Claude AI features |
+| 7 | M13 | Ready for production |
 
 **The complete flow is accepted when** a file from S3 passes through all three teams to export, each team can open only its own layer, a wrong or stolen key file fails, a lost key is recovered, a changed file is detected, and the ledger shows every step.
 
@@ -406,16 +445,17 @@ These are written alongside the module they describe, so that they match working
 
 | # | Question | Default if unanswered |
 |---|---|---|
-| Q2 | Does "claude base" mean cloud-based, or AI features using Claude? | Cloud-based, no AI features |
 | Q3 | Key backup in a vault with only its fingerprint on Besu? | Yes |
 | Q4 | How large are the biggest files? | Up to a few GB, using pandas |
 | Q5 | Does the manager approve Gold data before it leaves? | Yes |
 | Q6 | What happens when a subscription ends? | Read-only access, no deletion without notice |
 | Q7 | Does data type "P" mean "previous"? | Yes |
 | Q8 | Can `BLOCKCHAIN_ARCHITECTURE.md` (mentioned in the Besu guide) be shared? | Contracts designed from section 6 |
+| Q9 | May Claude see sample rows, or only column details and statistics? | Only column details and statistics |
 
 ### Decided
 
 | # | Decision |
 |---|---|
 | Q1 | One channel is one project, with three peers (Bronze, Silver and Gold teams) inside it |
+| Q2 | The platform is cloud-hosted and includes AI features using Claude |
