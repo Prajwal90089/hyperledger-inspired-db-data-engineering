@@ -2,7 +2,7 @@
 
 Runs all of EnhanceX on one Ubuntu server: the app, notebooks, database and a 4-node blockchain. **Use made-up data only.** For real data, follow [README_DEPLOYMENT.md](../ops/README_DEPLOYMENT.md).
 
-GitHub tests this setup on a new Ubuntu 24.04 machine after every change: install, HTTPS, the full journey in a browser, a restart and a backup.
+GitHub tests this setup on a new Ubuntu 24.04 machine after every change: install, HTTPS, an update, a restart, the full journey in a browser and a backup.
 
 ## What you need
 

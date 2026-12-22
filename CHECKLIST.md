@@ -5,13 +5,13 @@ Version 1, 22 December 2026.
 - [x] Built, and tested by running it
 - [ ] Not done, or not fully tested. The reason follows
 
-**Result: 53 of 61 items are done.** The complete journey works, from S3 or upload through Bronze, Silver and Gold to an approved export. **Do not store real customer data yet**: see [Before launch](#before-launch).
+**Result: 53 of 61 items of the original plan are done.** The complete journey works, from S3 or upload through Bronze, Silver and Gold to an approved export. **Do not store real customer data yet**: see [Before launch](#before-launch).
 
 ## How it was tested
 
 | Test | Result |
 |---|---|
-| 102 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
+| 103 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
 | Full journey in a real browser: all roles, no page errors, phone size included | Passes |
 | Install from a fresh copy with the documented commands on Linux | Works |
 | Backup restored into an empty system, then every dataset decrypted | Works |
@@ -132,6 +132,12 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] EnhanceX's own exports are never imported back
 - [x] Imports stop when the project is completed or the subscription ends
 - [x] Every import and every change to a schedule is recorded on the blockchain
+
+## Test server
+- [x] One command installs everything on an Ubuntu 24.04 server, with or without a domain
+- [x] GitHub runs it on a new machine after every change: install, HTTPS, adding a domain later, update, restart, full browser journey and backup
+- [x] Fixed: notebooks could not start under the strict file permissions of a real server
+- [ ] A public domain certificate and a real mail server. They need your domain and your mail account
 
 ## Enhancements added
 

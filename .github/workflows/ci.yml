@@ -33,18 +33,29 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - name: Install on a new server
+      - name: Install on a new server, without a domain
         run: |
-          sudo cp -r . /opt/enhancex && sudo chown -R root:root /opt/enhancex
-          sudo /opt/enhancex/infra/test-server.sh setup --domain localhost --admin root@example.com | tee "$RUNNER_TEMP/setup.txt"
-          grep -q "HTTPS works" "$RUNNER_TEMP/setup.txt"
-          sudo stat -c %a /etc/enhancex/enhancex.env /srv/enhancex/keys/master.key | sort -u | grep -qx 600
-      - name: Run setup again, which must keep the settings, keys and data
+          git switch -c ci-test && git clone -q --bare . "$RUNNER_TEMP/remote.git" && sudo chown -R root:root "$RUNNER_TEMP/remote.git"
+          sudo git clone -q "$RUNNER_TEMP/remote.git" /opt/enhancex
+          sudo /opt/enhancex/infra/test-server.sh setup --admin root@example.com | tee "$RUNNER_TEMP/setup.txt"
+          grep -q "ssh -N -L" "$RUNNER_TEMP/setup.txt" && curl -sf http://localhost:8000/ | grep -qi enhancex
+          [ "$(sudo stat -c %a /etc/enhancex/enhancex.env /srv/enhancex/keys/master.key | sort -u)" = 600 ]
+      - name: Add a domain later, then run setup again
         run: |
           state() { sudo sort /etc/enhancex/enhancex.env | sha256sum; sudo sh -c 'cat /srv/enhancex/keys/*' | sha256sum; }
+          sudo /opt/enhancex/infra/test-server.sh setup --domain localhost | tee again.txt && grep -q "HTTPS works" again.txt
           before=$(state)
           sudo /opt/enhancex/infra/test-server.sh setup | tee again.txt
           grep -q "Open https://localhost" again.txt && grep -q "users: 1" again.txt && [ "$(state)" = "$before" ]
+          # a mail server that does not answer must not change anything
+          ! printf 'localhost\n1\nme\nsecret\nme@example.com\n' | sudo /opt/enhancex/infra/test-server.sh mail && [ "$(state)" = "$before" ]
+      - name: Passwords with special characters, and an update
+        run: |
+          sudo bash -c '. /opt/enhancex/infra/test-server.sh; p="a\"b\\c\$d\`e #f%g"; set_env EX_SMTP_PASSWORD "$p"; [ "$(as_app /usr/bin/printenv EX_SMTP_PASSWORD)" = "$p" ]'
+          sudo git clone -q "$RUNNER_TEMP/remote.git" /tmp/next && cd /tmp/next
+          sudo touch updated.txt && sudo git add . && sudo git -c user.name=ci -c user.email=ci@example.com commit -qm next && sudo git push -q
+          sudo /opt/enhancex/infra/test-server.sh update | tail -5
+          [ -f /opt/enhancex/updated.txt ] && [ "$(sudo ls /var/backups/enhancex | wc -l)" = 1 ]
       - name: Restart what a reboot restarts
         run: |
           sudo systemctl stop enhancex enhancex-worker && sudo systemctl restart docker && sudo systemctl start enhancex enhancex-worker
@@ -63,7 +74,7 @@ jobs:
           sudo /opt/enhancex/infra/test-server.sh inbox | tail -20
           [ -n "$(find ~/enhancex-inbox -name 'enhancex-key-*.json' -user "$USER")" ]
           sudo /opt/enhancex/infra/test-server.sh backup
-          sudo sh -c 'cd /var/backups/enhancex/* && sha256sum -c SHA256SUMS'
+          sudo sh -c 'cd "$(ls -d /var/backups/enhancex/* | tail -1)" && sha256sum -c SHA256SUMS'
   audit:
     runs-on: ubuntu-latest
     steps:

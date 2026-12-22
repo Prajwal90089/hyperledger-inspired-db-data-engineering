@@ -217,5 +217,4 @@ main() {
   *) sed -n '2,12p' "$0"; exit 1 ;;
   esac
 }
-main "$@"
-exit
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; exit; fi # stops here, because an update replaces this file

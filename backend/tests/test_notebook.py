@@ -76,7 +76,7 @@ def test_works_with_the_strict_file_mask_of_the_service(project):
     """The systemd service uses UMask=0077, and the notebook runs as another user."""
     old = os.umask(0o077)
     try:
-        silver = project["silv"]
+        silver = project["silv2"]
         sid = silver.unlock(project["raw"])
         r = silver.post(f"/sessions/{sid}/cells/run", {"code": "len(df)"})
         assert r["ok"] and r["outputs"][0]["text"] == "403"
