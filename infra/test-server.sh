@@ -120,7 +120,8 @@ setup() {
   if [ -n "$domain" ]; then
     if [ -f /etc/caddy/Caddyfile ] && ! grep -q "EnhanceX test server" /etc/caddy/Caddyfile; then cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.before-enhancex"; fi
     printf '# EnhanceX test server. Written by infra/test-server.sh\n%s {\n\treverse_proxy 127.0.0.1:8000\n}\n' "$domain" > /etc/caddy/Caddyfile
-    systemctl enable --quiet caddy && systemctl restart caddy
+    systemctl enable --quiet caddy
+    systemctl restart caddy || { journalctl -u caddy -n 20 --no-pager; ss -ltnp "( sport = :80 or sport = :443 )"; fail "the HTTPS server did not start. Its log is above. Nothing else may use ports 80 and 443"; }
     if command -v ufw >/dev/null && ufw status | grep "Status: active" >/dev/null; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fi
     if wait_for 90 curl -sf "https://$domain/api/v1/health/live" || { [ "$domain" = localhost ] && curl -skf https://localhost/api/v1/health/live >/dev/null; }; then
       echo "HTTPS works: https://$domain"

@@ -3,6 +3,7 @@ import io
 import json
 import os
 import shutil
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from . import data, kernel
 from .auth import team_of
 from .config import settings
 from .db import Dataset, User, WorkSession, now
+
+UNLOCK_SECONDS = 15 * 60  # more than the slowest unlock
 
 
 def folder(session_id: str) -> Path:
@@ -76,6 +79,14 @@ def push_parquet(s: WorkSession, body: bytes, step: dict):
     push(s, df, step)
 
 
+def abandoned(f: Path) -> bool:
+    """A folder gets its session only at the end of an unlock, so new ones are left alone for a while."""
+    try:
+        return time.time() - f.stat().st_ctime > UNLOCK_SECONDS
+    except FileNotFoundError:
+        return False
+
+
 def open_session(db: Session, user: User, session_id: str) -> WorkSession:
     s = db.get(WorkSession, session_id)
     if not s or s.user_id != user.id:
@@ -111,8 +122,9 @@ def sweep(db: Session):
         if s.last_active_at < limit or not folder(s.id).exists():
             close(db, s)
     db.commit()
-    live = set(db.scalars(select(WorkSession.id).where(WorkSession.status == "open")))
     root = settings().workspace_dir
-    for f in root.iterdir() if root.exists() else []:
-        if f.name not in live:
+    folders = list(root.iterdir()) if root.exists() else []  # listed first, so a session saved meanwhile is still seen
+    live = set(db.scalars(select(WorkSession.id).where(WorkSession.status == "open")))
+    for f in folders:
+        if f.name not in live and abandoned(f):
             wipe(f)

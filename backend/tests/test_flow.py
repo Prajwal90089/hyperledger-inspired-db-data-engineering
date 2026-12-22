@@ -1,7 +1,10 @@
 """The complete flow of PROJECT.md section 13, plus the attacks that must fail."""
+import threading
+
 import boto3
 import pyotp
 import pytest
+from fastapi import HTTPException
 from moto import mock_aws
 from sqlalchemy import select, text
 
@@ -235,3 +238,41 @@ def test_no_plaintext_keys_in_database(project):
         for table in Base.metadata.sorted_tables:
             for row in db.execute(select(table)):
                 assert key not in str(tuple(row)), table.name
+
+
+def test_cleanup_leaves_an_unlock_in_progress_alone(project, monkeypatch):
+    from enhancex import workspace
+    from enhancex.db import SessionLocal
+
+    w, real = project, workspace.create
+
+    def sweep():
+        with SessionLocal() as db:
+            workspace.sweep(db)
+
+    cleaner = threading.Thread(target=sweep)
+
+    def create_then_sweep(session_id, df):
+        real(session_id, df)
+        cleaner.start()  # as in the app, the cleaner is a thread of its own
+        cleaner.join(2)
+
+    monkeypatch.setattr(workspace, "create", create_then_sweep)
+    s = w["silv2"].unlock(w["raw"])
+    cleaner.join(10)
+    assert not cleaner.is_alive() and w["silv2"].get(f"/sessions/{s}")["profile"]["rows"] == 403
+
+    def fail(session_id, df):
+        real(session_id, df)
+        fail.folder = workspace.folder(session_id)
+        raise HTTPException(500, "broken")
+
+    monkeypatch.setattr(workspace, "create", fail)
+    w["silv2"].unlock(w["raw"], 500)
+    assert not fail.folder.exists()  # a failed unlock leaves nothing behind
+    monkeypatch.undo()
+    left = workspace.folder("left-by-a-crash")
+    left.mkdir()
+    monkeypatch.setattr(workspace, "UNLOCK_SECONDS", -1)
+    sweep()
+    assert not left.exists()

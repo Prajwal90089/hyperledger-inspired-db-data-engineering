@@ -250,17 +250,21 @@ def unlock(dataset_id: str, body: Unlock, user: User = Depends(employee), db: Se
     s = WorkSession(dataset_id=d.id, user_id=user.id, steps=[])
     db.add(s)
     db.flush()
-    workspace.create(s.id, df)
-    came, recipe = db.scalar(select(ImportedFile).where(ImportedFile.dataset_id == d.id)), None
-    skipped = []
-    if came and came.recipe_id and t.layer == 2:
-        from .work import run_recipe  # that module needs this one
+    try:
+        workspace.create(s.id, df)
+        came, recipe = db.scalar(select(ImportedFile).where(ImportedFile.dataset_id == d.id)), None
+        skipped = []
+        if came and came.recipe_id and t.layer == 2:
+            from .work import run_recipe  # that module needs this one
 
-        recipe = db.get(Recipe, came.recipe_id)
-        skipped = run_recipe(s, recipe)
-    recipient.last_used_at = now()
-    ledger.append(db, p.id, "KEY_USED", {"dataset": d.id, "key_fingerprint": record.fingerprint}, user.id)
-    db.commit()
+            recipe = db.get(Recipe, came.recipe_id)
+            skipped = run_recipe(s, recipe)
+        recipient.last_used_at = now()
+        ledger.append(db, p.id, "KEY_USED", {"dataset": d.id, "key_fingerprint": record.fingerprint}, user.id)
+        db.commit()
+    except BaseException:
+        workspace.wipe(workspace.folder(s.id))  # nothing unlocked stays behind
+        raise
     return {"session_id": s.id, "recipe": recipe.name if recipe else None, "skipped": skipped}
 
 

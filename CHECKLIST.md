@@ -11,7 +11,7 @@ Version 1, 22 December 2026.
 
 | Test | Result |
 |---|---|
-| 103 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
+| 104 backend tests, with a real Postgres, four real Besu nodes and real notebook containers | All pass |
 | Full journey in a real browser: all roles, no page errors, phone size included | Passes |
 | Install from a fresh copy with the documented commands on Linux | Works |
 | Backup restored into an empty system, then every dataset decrypted | Works |
