@@ -59,3 +59,11 @@ def test_runaway_cell_and_memory(nb):
     assert run("keep")["outputs"][0]["text"] == "5"  # stopping a cell keeps the state
     run("x = bytearray(8 * 1024**3)", 503)
     assert run("1 + 1")["ok"]  # restarts by itself
+
+
+def test_lock_removes_everything_a_notebook_wrote(nb):
+    run, p, sid = nb
+    assert (SHM / sid).exists()
+    assert run("os = __import__('os')\nos.makedirs('/out/a/b')\ndf.to_csv('/out/a/b/copy.csv')\nos.chmod('/out/a/b', 0)\nos.chmod('/out/a', 0o500)")["ok"]
+    p.call("DELETE", f"/sessions/{sid}")
+    assert not (SHM / sid).exists()

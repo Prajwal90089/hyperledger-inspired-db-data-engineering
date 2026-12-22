@@ -89,9 +89,18 @@ def open_session(db: Session, user: User, session_id: str) -> WorkSession:
     return s
 
 
+def wipe(f):
+    shutil.rmtree(f, ignore_errors=True)
+    if f.exists():  # a notebook can make folders that only its own user may delete
+        kernel.clear_output(f / "out")
+        shutil.rmtree(f, ignore_errors=True)
+    if f.exists():
+        print(f"workspace {f.name} could not be removed completely")
+
+
 def close(db: Session, s: WorkSession):
     kernel.stop(s.id)
-    shutil.rmtree(folder(s.id), ignore_errors=True)
+    wipe(folder(s.id))
     s.status = "closed"
 
 
@@ -106,4 +115,4 @@ def sweep(db: Session):
     root = settings().workspace_dir
     for f in root.iterdir() if root.exists() else []:
         if f.name not in live:
-            shutil.rmtree(f, ignore_errors=True)
+            wipe(f)

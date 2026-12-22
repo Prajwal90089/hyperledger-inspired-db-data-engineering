@@ -92,6 +92,15 @@ class Kernel:
         self.proc.wait(timeout=10)
 
 
+def clear_output(out: Path):
+    """Deletes what a notebook left behind, as the notebook's own user."""
+    subprocess.run([
+        "docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "10001:10001",
+        "-v", f"{out}:/out", settings().notebook_image, "sh", "-c",
+        "find /out -mindepth 1 -type d -exec chmod 700 {} \\; ; find /out -mindepth 1 -delete",
+    ], capture_output=True, timeout=60)
+
+
 def check_outputs(items) -> list[dict]:
     """The container is not trusted, so only known shapes are passed on."""
     out = []
