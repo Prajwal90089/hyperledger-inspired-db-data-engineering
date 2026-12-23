@@ -6,7 +6,7 @@ import { Logo } from "../Logo";
 import { Field, Form, useAction, useApp } from "../ui";
 
 const Shell = ({ title, text, children }: any) => (
-  <div className="auth"><div className="card stack"><div className="logo"><Logo height={64} /></div><div><h1>{title}</h1>{text && <p className="muted">{text}</p>}</div>{children}</div></div>
+  <div className="auth"><div className="card stack"><div className="logo"><Link to="/" aria-label="EnhanceX home"><Logo height={64} /></Link></div><div><h1>{title}</h1>{text && <p className="muted">{text}</p>}</div>{children}</div></div>
 );
 
 export function Login() {
@@ -41,10 +41,10 @@ export function SetPassword() {
   const [token] = useState(location.hash.slice(1)), [a, setA] = useState(""), [b, setB] = useState("");
   const [busy, run] = useAction(), go = useNavigate();
   useEffect(() => history.replaceState(null, "", location.pathname), []);
-  if (!token) return <Shell title="This link is incomplete" text="Open the link from your email again."><Link to="/">Go to sign in</Link></Shell>;
+  if (!token) return <Shell title="This link is incomplete" text="Open the link from your email again."><Link to="/sign-in">Go to sign in</Link></Shell>;
   return (
     <Shell title="Choose your password" text="Use at least 12 characters. A few random words work well.">
-      <Form onSubmit={() => run(async () => { if (a !== b) throw new Error("The passwords are different"); await post("/auth/reset-password", { token, password: a }); go("/"); }, "Password saved. You can sign in now")}>
+      <Form onSubmit={() => run(async () => { if (a !== b) throw new Error("The passwords are different"); await post("/auth/reset-password", { token, password: a }); go("/sign-in"); }, "Password saved. You can sign in now")}>
         <Field label="New password"><input type="password" autoComplete="new-password" minLength={12} required value={a} onChange={(e) => setA(e.target.value)} /></Field>
         <Field label="Repeat password"><input type="password" autoComplete="new-password" required value={b} onChange={(e) => setB(e.target.value)} /></Field>
         <button className="btn primary" disabled={busy}>Save password</button>

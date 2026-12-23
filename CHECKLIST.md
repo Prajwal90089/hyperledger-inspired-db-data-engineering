@@ -133,6 +133,10 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 - [x] Imports stop when the project is completed or the subscription ends
 - [x] Every import and every change to a schedule is recorded on the blockchain
 
+## Home page
+- [x] Public page at the site address that shows the real services, with sign-in on its own page
+- [x] Live charts with example data, in light and dark, on computers, tablets and phones
+
 ## Test server
 - [x] One command installs everything on an Ubuntu 24.04 server, with or without a domain
 - [x] GitHub runs it on a new machine after every change: install, HTTPS, adding a domain later, update, restart, full browser journey and backup

@@ -110,7 +110,9 @@ const drop = (key, body) => bucket.set(key, { body, etag: require("crypto").crea
   }
   try {
     const root = await person();
-    await root.goto(BASE); await root.shot("login");
+    await root.goto(BASE); await root.getByRole("heading", { name: "How it works" }).waitFor(); await root.shot("home", true);
+    await root.setViewportSize({ width: 390, height: 844 }); await root.waitForTimeout(200); if (await root.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The home page is wider than a phone"); await root.shot("home-phone", true); await root.setViewportSize({ width: 1440, height: 900 });
+    await root.getByRole("link", { name: "Sign in", exact: true }).first().click(); await root.getByLabel("Password").waitFor(); await root.shot("login");
     await root.getByLabel("Email").fill("root@example.com"); await root.getByLabel("Password").fill(/password: (\S+)/.exec(fs.readFileSync(BOOTSTRAP, "utf8"))[1]); await root.press_("Sign in");
     await root.getByLabel("Temporary password").fill(/password: (\S+)/.exec(fs.readFileSync(BOOTSTRAP, "utf8"))[1]); await root.getByLabel("New password").fill(PASS); await root.press_("Save password");
     await mfa(root);

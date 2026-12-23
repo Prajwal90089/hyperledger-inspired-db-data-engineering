@@ -7,6 +7,7 @@ import { forgetKeys } from "./keys";
 import { Logo } from "./Logo";
 import { AiSettings, Companies, People, ROLE } from "./pages/Admin";
 import { FinishLogin, Login, SetPassword } from "./pages/Auth";
+import { Home } from "./pages/Home";
 import { Account, KeyProvider } from "./pages/Keys";
 import { Practice } from "./pages/Practice";
 import { Project } from "./pages/Project";
@@ -48,7 +49,7 @@ function App() {
     <AppProvider user={user} reload={reload}>
       <BrowserRouter><Routes>
         <Route path="/set-password" element={<SetPassword />} />
-        {!user ? <Route path="*" element={<Login />} /> : user.next !== "ready" ? <Route path="*" element={<FinishLogin key={user.next} step={user.next} />} /> : (
+        {!user ? <><Route path="/" element={<Home />} /><Route path="*" element={<Login />} /></> : user.next !== "ready" ? <Route path="*" element={<FinishLogin key={user.next} step={user.next} />} /> : (
           <Route element={<KeyProvider><Outlet /></KeyProvider>}>
             <Route path="/work/:id" element={<Workspace />} />
             <Route element={<Shell />}>
