@@ -1,0 +1,102 @@
+<svg viewBox="0 0 1240 580" xmlns="http://www.w3.org/2000/svg" width="1240" height="580" role="img" aria-label="Core data model: companies own users and projects; projects own teams, datasets, ledger blocks and S3 connections; datasets own handoffs, keys, exports and work sessions"><style>text{font-family:Manrope,'Segoe UI',system-ui,sans-serif;fill:#17233b}
+.h{font-size:13px;font-weight:700}.s{font-size:12px}s:not(.dark,.bronze,.silver,.gold){fill:#4d586d}.zt{font-size:13px;font-weight:700}
+.lb{font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.box{fill:#fff;stroke:#c3cad6;stroke-width:1.2}.box.in{fill:#eef1f6;stroke:none}.box.main{fill:#dfe6f1;stroke:#c3cad6}.box.main~.box.in{fill:#fff}
+.box.nd{fill:#eef1f6;stroke:none}.box.dark{fill:#17233b;stroke:none}text.dark{fill:#fff}.box.open,.box.wait{fill:#fff0c9;stroke:#d9a52b}
+.box.bronze{fill:#b8703a;stroke:none}.box.silver{fill:#aeb9c7;stroke:none}.box.gold{fill:#e9b949;stroke:none}text.bronze{fill:#fff}text.silver,text.gold{fill:#17233b}
+.box.bronze{fill:#96552a}
+.zone{fill:none;stroke:#4d586d;stroke-width:1.2;stroke-dasharray:3 5}.life{stroke:#c3cad6;stroke-width:1.5;fill:none}
+.ln{fill:none;stroke:#17233b;stroke-width:1.5}.ln.dash{stroke-dasharray:6 4}.ln.key{stroke:#1b64be;stroke-width:2.5}lb.key{fill:#1b64be}.ah{fill:#17233b}.ah.key{fill:#1b64be}</style>
+<rect x="0" y="0" width="1240" height="580" fill="#fff"/>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m5k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah key" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box " x="20" y="30" width="200" height="48" rx="8"/>
+<text class="h " x="32" y="51" text-anchor="start">companies</text>
+<text class="s " x="32" y="69" text-anchor="start">name (unique)</text>
+<rect class="box " x="20" y="140" width="200" height="80" rx="8"/>
+<text class="h " x="32" y="161" text-anchor="start">users</text>
+<text class="s " x="32" y="179" text-anchor="start">role, password_hash</text>
+<text class="s " x="32" y="195" text-anchor="start">encryption_public_key</text>
+<text class="s " x="32" y="211" text-anchor="start">signing_public_key</text>
+<rect class="box " x="20" y="290" width="200" height="48" rx="8"/>
+<text class="h " x="32" y="311" text-anchor="start">subscriptions</text>
+<text class="s " x="32" y="329" text-anchor="start">start_date, allotted_days</text>
+<rect class="box " x="20" y="390" width="200" height="48" rx="8"/>
+<text class="h " x="32" y="411" text-anchor="start">ai_settings, ai_requests</text>
+<text class="s " x="32" y="429" text-anchor="start">limits, blocked_columns</text>
+<rect class="box dark" x="310" y="30" width="200" height="96" rx="8"/>
+<text class="h dark" x="322" y="51" text-anchor="start">channels</text>
+<text class="s dark" x="322" y="69" text-anchor="start">one row per project</text>
+<text class="s dark" x="322" y="85" text-anchor="start">manager_id, status</text>
+<text class="s dark" x="322" y="101" text-anchor="start">contract_address</text>
+<text class="s dark" x="322" y="117" text-anchor="start">quality_rules</text>
+<rect class="box " x="310" y="210" width="200" height="64" rx="8"/>
+<text class="h " x="322" y="231" text-anchor="start">peers</text>
+<text class="s " x="322" y="249" text-anchor="start">one team per layer</text>
+<text class="s " x="322" y="265" text-anchor="start">layer 1, 2 or 3</text>
+<rect class="box " x="310" y="340" width="200" height="64" rx="8"/>
+<text class="h " x="322" y="361" text-anchor="start">peer_members</text>
+<text class="s " x="322" y="379" text-anchor="start">one team per person</text>
+<text class="s " x="322" y="395" text-anchor="start">in each project</text>
+<rect class="box " x="620" y="30" width="200" height="64" rx="8"/>
+<text class="h " x="632" y="51" text-anchor="start">ledger_blocks</text>
+<text class="s " x="632" y="69" text-anchor="start">index, event, payload</text>
+<text class="s " x="632" y="85" text-anchor="start">block_hash, tx_hash</text>
+<rect class="box dark" x="620" y="190" width="200" height="128" rx="8"/>
+<text class="h dark" x="632" y="211" text-anchor="start">peer_data</text>
+<text class="s dark" x="632" y="229" text-anchor="start">one row per dataset version</text>
+<text class="s dark" x="632" y="245" text-anchor="start">parent_id gives lineage</text>
+<text class="s dark" x="632" y="261" text-anchor="start">layer, category, tag</text>
+<text class="s dark" x="632" y="277" text-anchor="start">data_sha256</text>
+<text class="s dark" x="632" y="293" text-anchor="start">ciphertext_sha256</text>
+<text class="s dark" x="632" y="309" text-anchor="start">storage_path, summary</text>
+<rect class="box " x="620" y="390" width="200" height="48" rx="8"/>
+<text class="h " x="632" y="411" text-anchor="start">recipes, notebooks</text>
+<text class="s " x="632" y="429" text-anchor="start">steps; encrypted code</text>
+<rect class="box " x="930" y="30" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="51" text-anchor="start">s3_connections</text>
+<text class="s " x="942" y="69" text-anchor="start">bucket, prefix, role_arn</text>
+<rect class="box " x="930" y="110" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="131" text-anchor="start">import_schedules, imported_files</text>
+<text class="s " x="942" y="149" text-anchor="start">folder, every_minutes; key, etag</text>
+<rect class="box " x="930" y="200" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="221" text-anchor="start">key_records, key_recipients</text>
+<text class="s " x="942" y="239" text-anchor="start">fingerprint, vault_ref; who holds it</text>
+<rect class="box " x="930" y="280" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="301" text-anchor="start">key_recovery_requests</text>
+<text class="s " x="942" y="319" text-anchor="start">lost or stolen, decided_by</text>
+<rect class="box " x="930" y="360" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="381" text-anchor="start">handoffs</text>
+<text class="s " x="942" y="399" text-anchor="start">from_team, to_team, signature</text>
+<rect class="box " x="930" y="440" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="461" text-anchor="start">exports</text>
+<text class="s " x="942" y="479" text-anchor="start">destination, status, signature</text>
+<rect class="box in" x="20" y="490" width="800" height="50" rx="8"/>
+<text class="h in" x="32" y="511" text-anchor="start">Not drawn: login_sessions, login_attempts, one_time_tokens, alerts, emails</text>
+<text class="s in" x="32" y="529" text-anchor="start">Sign-in state, in-app alerts and the encrypted email outbox</text>
+<rect class="box " x="930" y="508" width="290" height="48" rx="8"/>
+<text class="h " x="942" y="529" text-anchor="start">work_sessions</text>
+<text class="s " x="942" y="547" text-anchor="start">steps, current; one open dataset</text>
+<path class="ln " d="M120 78V138" marker-end="url(#m5)"/>
+<path class="ln " d="M220 52H308" marker-end="url(#m5)"/>
+<text class="lb " x="264" y="45" text-anchor="middle">owns</text>
+<path class="ln " d="M20 60H8V315H18" marker-end="url(#m5)"/>
+<path class="ln " d="M8 315V415H18" marker-end="url(#m5)"/>
+<path class="ln " d="M410 126V208" marker-end="url(#m5)"/>
+<path class="ln " d="M410 274V338" marker-end="url(#m5)"/>
+<path class="ln " d="M220 180H265V365H308" marker-end="url(#m5)"/>
+<path class="ln " d="M510 52H618" marker-end="url(#m5)"/>
+<text class="lb " x="564" y="45" text-anchor="middle">records</text>
+<path class="ln " d="M510 90H575V260H618" marker-end="url(#m5)"/>
+<text class="lb " x="583" y="170" text-anchor="start">contains</text>
+<path class="ln " d="M510 240H555V285H618" marker-end="url(#m5)"/>
+<path class="ln " d="M575 260V415H618" marker-end="url(#m5)"/>
+<path class="ln " d="M410 30V14H880V52H928" marker-end="url(#m5)"/>
+<path class="ln " d="M1075 78V108" marker-end="url(#m5)"/>
+<path class="ln " d="M820 270H875V225H928" marker-end="url(#m5)"/>
+<path class="ln " d="M820 270H875V305H928" marker-end="url(#m5)"/>
+<path class="ln " d="M820 270H875V385H928" marker-end="url(#m5)"/>
+<path class="ln " d="M820 270H875V465H928" marker-end="url(#m5)"/>
+<path class="ln " d="M820 270H875V533H928" marker-end="url(#m5)"/>
+</svg>

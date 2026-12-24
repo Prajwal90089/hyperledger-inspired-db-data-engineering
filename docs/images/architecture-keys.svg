@@ -1,0 +1,58 @@
+<svg viewBox="0 0 1220 640" xmlns="http://www.w3.org/2000/svg" width="1220" height="640" role="img" aria-label="Sequence: a dataset key is created, backed up, locked to each receiver, mailed, opened in the browser and used to unlock the dataset"><style>text{font-family:Manrope,'Segoe UI',system-ui,sans-serif;fill:#17233b}
+.h{font-size:13px;font-weight:700}.s{font-size:12px}s:not(.dark,.bronze,.silver,.gold){fill:#4d586d}.zt{font-size:13px;font-weight:700}
+.lb{font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.box{fill:#fff;stroke:#c3cad6;stroke-width:1.2}.box.in{fill:#eef1f6;stroke:none}.box.main{fill:#dfe6f1;stroke:#c3cad6}.box.main~.box.in{fill:#fff}
+.box.nd{fill:#eef1f6;stroke:none}.box.dark{fill:#17233b;stroke:none}text.dark{fill:#fff}.box.open,.box.wait{fill:#fff0c9;stroke:#d9a52b}
+.box.bronze{fill:#b8703a;stroke:none}.box.silver{fill:#aeb9c7;stroke:none}.box.gold{fill:#e9b949;stroke:none}text.bronze{fill:#fff}text.silver,text.gold{fill:#17233b}
+.box.bronze{fill:#96552a}
+.zone{fill:none;stroke:#4d586d;stroke-width:1.2;stroke-dasharray:3 5}.life{stroke:#c3cad6;stroke-width:1.5;fill:none}
+.ln{fill:none;stroke:#17233b;stroke-width:1.5}.ln.dash{stroke-dasharray:6 4}.ln.key{stroke:#1b64be;stroke-width:2.5}lb.key{fill:#1b64be}.ah{fill:#17233b}.ah.key{fill:#1b64be}</style>
+<rect x="0" y="0" width="1220" height="640" fill="#fff"/>
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m3k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah key" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="life" d="M110 60V620"/>
+<rect class="box dark" x="15" y="20" width="190" height="36" rx="8"/>
+<text class="h dark" x="110.0" y="41" text-anchor="middle">Sending team</text>
+<path class="life" d="M350 60V620"/>
+<rect class="box dark" x="255" y="20" width="190" height="36" rx="8"/>
+<text class="h dark" x="350.0" y="41" text-anchor="middle">API</text>
+<path class="life" d="M590 60V620"/>
+<rect class="box dark" x="495" y="20" width="190" height="36" rx="8"/>
+<text class="h dark" x="590.0" y="41" text-anchor="middle">Vault and storage</text>
+<path class="life" d="M830 60V620"/>
+<rect class="box dark" x="735" y="20" width="190" height="36" rx="8"/>
+<text class="h dark" x="830.0" y="41" text-anchor="middle">Worker and mail</text>
+<path class="life" d="M1090 60V620"/>
+<rect class="box dark" x="995" y="20" width="190" height="36" rx="8"/>
+<text class="h dark" x="1090.0" y="41" text-anchor="middle">Receiver&#x27;s browser</text>
+<path class="ln " d="M1090 92H352" marker-end="url(#m3)"/>
+<text class="lb " x="720.0" y="85" text-anchor="middle">registers public keys once: RSA-OAEP 3072 and ECDSA P-256</text>
+<path class="ln " d="M110 132H348" marker-end="url(#m3)"/>
+<text class="lb " x="230.0" y="125" text-anchor="middle">uploads or saves a dataset</text>
+<rect class="box in" x="243.0" y="146" width="214" height="47" rx="8"/>
+<text class="h in" x="255.0" y="167" text-anchor="start">Creates a random 256-bit key</text>
+<text class="s in" x="255.0" y="185" text-anchor="start">Encrypts in 1 MiB chunks</text>
+<path class="ln " d="M350 222H588" marker-end="url(#m3)"/>
+<text class="lb " x="470.0" y="215" text-anchor="middle">encrypted file, sealed key copy</text>
+<rect class="box in" x="243.0" y="238" width="214" height="47" rx="8"/>
+<text class="h in" x="255.0" y="259" text-anchor="start">Locks key to each receiver</text>
+<text class="s in" x="255.0" y="277" text-anchor="start">Using that person&#x27;s public key</text>
+<path class="ln " d="M350 314H828" marker-end="url(#m3)"/>
+<text class="lb " x="590.0" y="307" text-anchor="middle">queues key file (email encrypted)</text>
+<path class="ln key" d="M830 350H1088" marker-end="url(#m3k)"/>
+<text class="lb key" x="960.0" y="343" text-anchor="middle">emails key file (JSON)</text>
+<rect class="box in" x="983.0" y="366" width="214" height="47" rx="8"/>
+<text class="h in" x="995.0" y="387" text-anchor="start">Unlocks key with private key</text>
+<text class="s in" x="995.0" y="405" text-anchor="start">Private key never leaves here</text>
+<path class="ln key" d="M1090 444H352" marker-end="url(#m3k)"/>
+<text class="lb key" x="720.0" y="437" text-anchor="middle">sends the opened dataset key over HTTPS</text>
+<rect class="box in" x="243.0" y="460" width="214" height="63" rx="8"/>
+<text class="h in" x="255.0" y="481" text-anchor="start">Checks before opening</text>
+<text class="s in" x="255.0" y="499" text-anchor="start">Listed receiver, right team</text>
+<text class="s in" x="255.0" y="515" text-anchor="start">Fingerprint of the key</text>
+<path class="ln " d="M590 560H352" marker-end="url(#m3)"/>
+<text class="lb " x="470.0" y="553" text-anchor="middle">encrypted file</text>
+<path class="ln " d="M350 600H1088" marker-end="url(#m3)"/>
+<text class="lb " x="720" y="593" text-anchor="middle">contents match their SHA-256, so the table opens from memory</text>
+</svg>

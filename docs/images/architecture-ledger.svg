@@ -1,0 +1,84 @@
+<svg viewBox="0 0 1240 420" xmlns="http://www.w3.org/2000/svg" width="1240" height="420" role="img" aria-label="The ledger is written in PostgreSQL first, mirrored to a Besu contract by the worker, and checked by comparing both copies with the stored files"><style>text{font-family:Manrope,'Segoe UI',system-ui,sans-serif;fill:#17233b}
+.h{font-size:13px;font-weight:700}.s{font-size:12px}s:not(.dark,.bronze,.silver,.gold){fill:#4d586d}.zt{font-size:13px;font-weight:700}
+.lb{font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.box{fill:#fff;stroke:#c3cad6;stroke-width:1.2}.box.in{fill:#eef1f6;stroke:none}.box.main{fill:#dfe6f1;stroke:#c3cad6}.box.main~.box.in{fill:#fff}
+.box.nd{fill:#eef1f6;stroke:none}.box.dark{fill:#17233b;stroke:none}text.dark{fill:#fff}.box.open,.box.wait{fill:#fff0c9;stroke:#d9a52b}
+.box.bronze{fill:#b8703a;stroke:none}.box.silver{fill:#aeb9c7;stroke:none}.box.gold{fill:#e9b949;stroke:none}text.bronze{fill:#fff}text.silver,text.gold{fill:#17233b}
+.box.bronze{fill:#96552a}
+.zone{fill:none;stroke:#4d586d;stroke-width:1.2;stroke-dasharray:3 5}.life{stroke:#c3cad6;stroke-width:1.5;fill:none}
+.ln{fill:none;stroke:#17233b;stroke-width:1.5}.ln.dash{stroke-dasharray:6 4}.ln.key{stroke:#1b64be;stroke-width:2.5}lb.key{fill:#1b64be}.ah{fill:#17233b}.ah.key{fill:#1b64be}</style>
+<rect x="0" y="0" width="1240" height="420" fill="#fff"/>
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m4k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah key" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="zone" x="20" y="20" width="800" height="150" rx="14"/>
+<text class="zt" x="34" y="40" text-anchor="start">PostgreSQL: ledger_blocks, written in the same transaction as the action</text>
+<rect class="zone" x="20" y="250" width="800" height="150" rx="14"/>
+<text class="zt" x="34" y="270" text-anchor="start">Besu: the project&#x27;s ProjectChain contract</text>
+<rect class="box in" x="40" y="58" width="165" height="94" rx="8"/>
+<text class="h in" x="52" y="79" text-anchor="start">GENESIS</text>
+<text class="s in" x="52" y="97" text-anchor="start">index 0, payload, salt</text>
+<text class="s in" x="52" y="113" text-anchor="start">data_hash, block_hash</text>
+<text class="s in" x="52" y="129" text-anchor="start">tx_hash: saved</text>
+<rect class="box in" x="40" y="288" width="165" height="94" rx="8"/>
+<text class="h in" x="52" y="309" text-anchor="start">GENESIS</text>
+<text class="s in" x="52" y="327" text-anchor="start">index 0, dataHash</text>
+<text class="s in" x="52" y="343" text-anchor="start">previousHash</text>
+<text class="s in" x="52" y="359" text-anchor="start">blockHash</text>
+<rect class="box in" x="235" y="58" width="165" height="94" rx="8"/>
+<text class="h in" x="247" y="79" text-anchor="start">TEAM_ASSIGNED</text>
+<text class="s in" x="247" y="97" text-anchor="start">index 1, payload, salt</text>
+<text class="s in" x="247" y="113" text-anchor="start">data_hash, block_hash</text>
+<text class="s in" x="247" y="129" text-anchor="start">tx_hash: saved</text>
+<path class="ln " d="M235 105H207" marker-end="url(#m4)"/>
+<rect class="box in" x="235" y="288" width="165" height="94" rx="8"/>
+<text class="h in" x="247" y="309" text-anchor="start">TEAM_ASSIGNED</text>
+<text class="s in" x="247" y="327" text-anchor="start">index 1, dataHash</text>
+<text class="s in" x="247" y="343" text-anchor="start">previousHash</text>
+<text class="s in" x="247" y="359" text-anchor="start">blockHash</text>
+<path class="ln " d="M235 335H207" marker-end="url(#m4)"/>
+<rect class="box in" x="430" y="58" width="165" height="94" rx="8"/>
+<text class="h in" x="442" y="79" text-anchor="start">DATASET_SAVED</text>
+<text class="s in" x="442" y="97" text-anchor="start">index 2, payload, salt</text>
+<text class="s in" x="442" y="113" text-anchor="start">data_hash, block_hash</text>
+<text class="s in" x="442" y="129" text-anchor="start">tx_hash: saved</text>
+<path class="ln " d="M430 105H402" marker-end="url(#m4)"/>
+<rect class="box in" x="430" y="288" width="165" height="94" rx="8"/>
+<text class="h in" x="442" y="309" text-anchor="start">DATASET_SAVED</text>
+<text class="s in" x="442" y="327" text-anchor="start">index 2, dataHash</text>
+<text class="s in" x="442" y="343" text-anchor="start">previousHash</text>
+<text class="s in" x="442" y="359" text-anchor="start">blockHash</text>
+<path class="ln " d="M430 335H402" marker-end="url(#m4)"/>
+<rect class="box wait" x="625" y="58" width="165" height="94" rx="8"/>
+<text class="h wait" x="637" y="79" text-anchor="start">KEY_ISSUED</text>
+<text class="s wait" x="637" y="97" text-anchor="start">index 3, payload, salt</text>
+<text class="s wait" x="637" y="113" text-anchor="start">data_hash, block_hash</text>
+<text class="s wait" x="637" y="129" text-anchor="start">tx_hash: empty</text>
+<path class="ln " d="M625 105H597" marker-end="url(#m4)"/>
+<rect class="box wait" x="625" y="288" width="165" height="94" rx="8"/>
+<text class="h wait" x="637" y="309" text-anchor="start">Next block</text>
+<text class="s wait" x="637" y="327" text-anchor="start">Accepted only if index</text>
+<text class="s wait" x="637" y="343" text-anchor="start">equals current height</text>
+<path class="ln key" d="M707 152V286" marker-end="url(#m4k)"/>
+<text class="lb key" x="697" y="215" text-anchor="end">worker sends addBlock</text>
+<rect class="box " x="900" y="20" width="320" height="170" rx="8"/>
+<text class="h " x="912" y="41" text-anchor="start">Write path</text>
+<text class="s " x="912" y="59" text-anchor="start">1. Lock the project row, take the last hash</text>
+<text class="s " x="912" y="75" text-anchor="start">2. data_hash = keccak(salt + payload)</text>
+<text class="s " x="912" y="91" text-anchor="start">3. block_hash covers index, previous hash,</text>
+<text class="s " x="912" y="107" text-anchor="start">    event, data_hash and time</text>
+<text class="s " x="912" y="123" text-anchor="start">4. Worker signs and sends in order</text>
+<text class="s " x="912" y="139" text-anchor="start">5. Receipt arrives, tx_hash is saved</text>
+<text class="s " x="912" y="155" text-anchor="start">6. A retry can never add a block twice</text>
+<rect class="box dark" x="900" y="230" width="320" height="170" rx="8"/>
+<text class="h dark" x="912" y="251" text-anchor="start">One-click verify</text>
+<text class="s dark" x="912" y="269" text-anchor="start">Recomputes every hash in the database</text>
+<text class="s dark" x="912" y="285" text-anchor="start">Finds the contract through the factory</text>
+<text class="s dark" x="912" y="301" text-anchor="start">Compares each block hash with Besu</text>
+<text class="s dark" x="912" y="317" text-anchor="start">Compares dataset records with the ledger</text>
+<text class="s dark" x="912" y="333" text-anchor="start">Hashes each encrypted file again</text>
+<text class="s dark" x="912" y="349" text-anchor="start">Reports exactly what was changed</text>
+<path class="ln dash" d="M900 280H822" marker-end="url(#m4)"/>
+<path class="ln dash" d="M900 250H860V105H822" marker-end="url(#m4)"/>
+<text class="lb dash" x="852" y="222" text-anchor="end">reads</text>
+</svg>
