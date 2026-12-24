@@ -27,7 +27,7 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 | Users | [Admin](docs/user/README_ADMIN.md), [Manager](docs/user/README_MANAGER.md), [Employee](docs/user/README_EMPLOYEE.md) |
 | Installing | [Settings](docs/install/README_CONFIGURATION.md), [Besu nodes](docs/install/README_BESU_NODES.md), [Deployment](docs/ops/README_DEPLOYMENT.md) |
 | Running | [Scaling](docs/ops/README_SCALING.md), [Monitoring](docs/ops/README_MONITORING.md), [Backup](docs/ops/README_BACKUP_RESTORE.md), [Incidents](docs/ops/README_INCIDENTS.md), [Load tests](docs/ops/README_LOAD_TESTING.md) |
-| Developers | [API](docs/api/README_API.md), [Database](docs/README_DATABASE.md), [Security](docs/README_SECURITY.md), [AI](docs/README_AI.md) |
+| Developers | [Architecture](docs/README_ARCHITECTURE.md), [API](docs/api/README_API.md), [Database](docs/README_DATABASE.md), [Security](docs/README_SECURITY.md), [AI](docs/README_AI.md) |
 
 ## Where things are
 

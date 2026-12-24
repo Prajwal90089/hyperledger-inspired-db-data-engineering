@@ -1,0 +1,175 @@
+<svg viewBox="0 0 1320 840" xmlns="http://www.w3.org/2000/svg" width="1320" height="840" role="img" aria-label="System architecture: browser, app server with API, workspace, notebooks and worker, storage, Besu network and outside services"><style>text{font-family:Manrope,'Segoe UI',system-ui,sans-serif;fill:#17233b}
+.h{font-size:13px;font-weight:700}.s{font-size:12px}s:not(.dark,.bronze,.silver,.gold){fill:#4d586d}.zt{font-size:13px;font-weight:700}
+.lb{font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.box{fill:#fff;stroke:#c3cad6;stroke-width:1.2}.box.in{fill:#eef1f6;stroke:none}.box.main{fill:#dfe6f1;stroke:#c3cad6}.box.main~.box.in{fill:#fff}
+.box.nd{fill:#eef1f6;stroke:none}.box.dark{fill:#17233b;stroke:none}text.dark{fill:#fff}.box.open,.box.wait{fill:#fff0c9;stroke:#d9a52b}
+.box.bronze{fill:#b8703a;stroke:none}.box.silver{fill:#aeb9c7;stroke:none}.box.gold{fill:#e9b949;stroke:none}text.bronze{fill:#fff}text.silver,text.gold{fill:#17233b}
+.box.bronze{fill:#96552a}
+.zone{fill:none;stroke:#4d586d;stroke-width:1.2;stroke-dasharray:3 5}.life{stroke:#c3cad6;stroke-width:1.5;fill:none}
+.ln{fill:none;stroke:#17233b;stroke-width:1.5}.ln.dash{stroke-dasharray:6 4}.ln.key{stroke:#1b64be;stroke-width:2.5}lb.key{fill:#1b64be}.ah{fill:#17233b}.ah.key{fill:#1b64be}</style>
+<rect x="0" y="0" width="1320" height="840" fill="#fff"/>
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m1k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah key" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="zone" x="265" y="20" width="615" height="800" rx="14"/>
+<text class="zt" x="279" y="40" text-anchor="start">App server</text>
+<rect class="zone" x="1000" y="20" width="300" height="470" rx="14"/>
+<text class="zt" x="1014" y="40" text-anchor="start">Storage</text>
+<rect class="zone" x="1000" y="585" width="300" height="235" rx="14"/>
+<text class="zt" x="1014" y="605" text-anchor="start">Private Besu network, chain 20261210</text>
+<rect class="box dark" x="20" y="60" width="220" height="130" rx="8"/>
+<text class="h dark" x="32" y="81" text-anchor="start">Person&#x27;s browser</text>
+<text class="s dark" x="32" y="99" text-anchor="start">React 19 web app</text>
+<text class="s dark" x="32" y="115" text-anchor="start">WebCrypto security keys</text>
+<text class="s dark" x="32" y="131" text-anchor="start">Private keys stay here, locked</text>
+<text class="s dark" x="32" y="147" text-anchor="start">by a passphrase (PBKDF2)</text>
+<text class="zt" x="20" y="232" text-anchor="start">Outside services</text>
+<rect class="box " x="20" y="245" width="220" height="56" rx="8"/>
+<text class="h " x="32" y="266" text-anchor="start">Claude API</text>
+<text class="s " x="32" y="284" text-anchor="start">Optional, off until turned on</text>
+<rect class="box " x="20" y="325" width="220" height="56" rx="8"/>
+<text class="h " x="32" y="346" text-anchor="start">AWS KMS</text>
+<text class="s " x="32" y="364" text-anchor="start">Master key, or a local file</text>
+<rect class="box " x="20" y="405" width="220" height="72" rx="8"/>
+<text class="h " x="32" y="426" text-anchor="start">Customer&#x27;s AWS S3</text>
+<text class="s " x="32" y="444" text-anchor="start">Reached through STS AssumeRole</text>
+<text class="s " x="32" y="460" text-anchor="start">with the company as external ID</text>
+<rect class="box " x="20" y="725" width="220" height="72" rx="8"/>
+<text class="h " x="32" y="746" text-anchor="start">Mail server (SMTP)</text>
+<text class="s " x="32" y="764" text-anchor="start">Key files, invites, alerts</text>
+<text class="s " x="32" y="780" text-anchor="start">Development writes to files</text>
+<rect class="box " x="285" y="60" width="100" height="90" rx="8"/>
+<text class="h " x="297" y="81" text-anchor="start">Caddy</text>
+<text class="s " x="297" y="99" text-anchor="start">HTTPS</text>
+<text class="s " x="297" y="115" text-anchor="start">certificates</text>
+<rect class="box main" x="430" y="60" width="430" height="390" rx="8"/>
+<text class="h main" x="442" y="81" text-anchor="start">Web app and API</text>
+<text class="s main" x="442" y="99" text-anchor="start">FastAPI on uvicorn, one process, 127.0.0.1:8000</text>
+<rect class="box in" x="444" y="112" width="402" height="50" rx="8"/>
+<text class="h in" x="456" y="133" text-anchor="start">Request guard</text>
+<text class="s in" x="456" y="151" text-anchor="start">Session cookie, X-EnhanceX header, role, team, company</text>
+<rect class="box in" x="444" y="170" width="402" height="50" rx="8"/>
+<text class="h in" x="456" y="191" text-anchor="start">Seven routers under /api/v1</text>
+<text class="s in" x="456" y="209" text-anchor="start">account, admin, projects, datasets, imports, work, practice</text>
+<rect class="box in" x="444" y="228" width="128" height="70" rx="8"/>
+<text class="h in" x="456" y="249" text-anchor="start">Datasets, keys</text>
+<text class="s in" x="456" y="267" text-anchor="start">service, crypto</text>
+<text class="s in" x="456" y="283" text-anchor="start">vault</text>
+<rect class="box in" x="581" y="228" width="128" height="70" rx="8"/>
+<text class="h in" x="593" y="249" text-anchor="start">Cleaning</text>
+<text class="s in" x="593" y="267" text-anchor="start">filters, data</text>
+<text class="s in" x="593" y="283" text-anchor="start">quality rules</text>
+<rect class="box in" x="718" y="228" width="128" height="70" rx="8"/>
+<text class="h in" x="730" y="249" text-anchor="start">Gold features</text>
+<text class="s in" x="730" y="267" text-anchor="start">features</text>
+<text class="s in" x="730" y="283" text-anchor="start">column sets</text>
+<rect class="box in" x="444" y="306" width="128" height="70" rx="8"/>
+<text class="h in" x="456" y="327" text-anchor="start">Ledger</text>
+<text class="s in" x="456" y="345" text-anchor="start">ledger, chain</text>
+<text class="s in" x="456" y="361" text-anchor="start">hash chain</text>
+<rect class="box in" x="581" y="306" width="128" height="70" rx="8"/>
+<text class="h in" x="593" y="327" text-anchor="start">Notebooks</text>
+<text class="s in" x="593" y="345" text-anchor="start">kernel</text>
+<text class="s in" x="593" y="361" text-anchor="start">container control</text>
+<rect class="box in" x="718" y="306" width="128" height="70" rx="8"/>
+<text class="h in" x="730" y="327" text-anchor="start">Assistant</text>
+<text class="s in" x="730" y="345" text-anchor="start">ai: describe()</text>
+<text class="s in" x="730" y="361" text-anchor="start">never sends rows</text>
+<rect class="box in" x="444" y="384" width="402" height="54" rx="8"/>
+<text class="h in" x="456" y="405" text-anchor="start">Cleanup thread, every 60 seconds</text>
+<text class="s in" x="456" y="423" text-anchor="start">Closes idle sessions and wipes their unlocked data</text>
+<rect class="box open" x="430" y="515" width="200" height="92" rx="8"/>
+<text class="h open" x="442" y="536" text-anchor="start">Workspace</text>
+<text class="s open" x="442" y="554" text-anchor="start">/dev/shm, memory only</text>
+<text class="s open" x="442" y="570" text-anchor="start">One Parquet file per step</text>
+<text class="s open" x="442" y="586" text-anchor="start">Wiped on lock or 60 min idle</text>
+<rect class="box open" x="655" y="515" width="205" height="92" rx="8"/>
+<text class="h open" x="667" y="536" text-anchor="start">Notebook container</text>
+<text class="s open" x="667" y="554" text-anchor="start">Docker, one per session</text>
+<text class="s open" x="667" y="570" text-anchor="start">No network, read-only, 2 GB</text>
+<text class="s open" x="667" y="586" text-anchor="start">Mounts /in and /out</text>
+<rect class="box main" x="430" y="670" width="430" height="130" rx="8"/>
+<text class="h main" x="442" y="691" text-anchor="start">Worker</text>
+<text class="s main" x="442" y="709" text-anchor="start">Separate process, enhancex-worker</text>
+<rect class="box in" x="444" y="720" width="128" height="70" rx="8"/>
+<text class="h in" x="456" y="741" text-anchor="start">Importer</text>
+<text class="s in" x="456" y="759" text-anchor="start">S3 schedules</text>
+<text class="s in" x="456" y="775" text-anchor="start">checks every 5 s</text>
+<rect class="box in" x="581" y="720" width="128" height="70" rx="8"/>
+<text class="h in" x="593" y="741" text-anchor="start">Mail sender</text>
+<text class="s in" x="593" y="759" text-anchor="start">empties outbox</text>
+<text class="s in" x="593" y="775" text-anchor="start">with retries</text>
+<rect class="box in" x="718" y="720" width="128" height="70" rx="8"/>
+<text class="h in" x="730" y="741" text-anchor="start">Chain writer</text>
+<text class="s in" x="730" y="759" text-anchor="start">mirrors blocks</text>
+<text class="s in" x="730" y="775" text-anchor="start">in strict order</text>
+<path class="box" d="M1020 60a130.0 8 0 0 1 260 0v74a130.0 8 0 0 1 -260 0zM1020 60a130.0 8 0 0 0 260 0"/>
+<text class="h" x="1032" y="87" text-anchor="start">Encrypted datasets</text>
+<text class="s" x="1032" y="105" text-anchor="start">EX_DATA_DIR, .enc files</text>
+<text class="s" x="1032" y="121" text-anchor="start">AES-256-GCM, one key per dataset</text>
+<path class="box" d="M1020 168a130.0 8 0 0 1 260 0v74a130.0 8 0 0 1 -260 0zM1020 168a130.0 8 0 0 0 260 0"/>
+<text class="h" x="1032" y="195" text-anchor="start">Key vault</text>
+<text class="s" x="1032" y="213" text-anchor="start">EX_VAULT_DIR, separate storage</text>
+<text class="s" x="1032" y="229" text-anchor="start">Key copies sealed by master key</text>
+<path class="box" d="M1020 276a130.0 8 0 0 1 260 0v188a130.0 8 0 0 1 -260 0zM1020 276a130.0 8 0 0 0 260 0"/>
+<text class="h" x="1032" y="303" text-anchor="start">PostgreSQL 16</text>
+<text class="s" x="1032" y="321" text-anchor="start">26 tables, Alembic migrations</text>
+<text class="s" x="1032" y="337" text-anchor="start">Users, projects, teams, datasets</text>
+<text class="s" x="1032" y="353" text-anchor="start">Ledger blocks (the full record)</text>
+<text class="s" x="1032" y="369" text-anchor="start">Outbox of encrypted emails</text>
+<text class="s" x="1032" y="385" text-anchor="start">Import schedules</text>
+<text class="s" x="1032" y="401" text-anchor="start">Public keys and signatures</text>
+<text class="s" x="1032" y="417" text-anchor="start">Sessions and login attempts</text>
+<text class="s" x="1032" y="433" text-anchor="start">Never the dataset contents</text>
+<rect class="box nd" x="1020" y="622" width="62" height="50" rx="8"/>
+<text class="h nd" x="1051.0" y="643" text-anchor="middle">Node 1</text>
+<text class="s nd" x="1051.0" y="661" text-anchor="middle">:8545</text>
+<rect class="box nd" x="1086" y="622" width="62" height="50" rx="8"/>
+<text class="h nd" x="1117.0" y="643" text-anchor="middle">Node 2</text>
+<text class="s nd" x="1117.0" y="661" text-anchor="middle">:8546</text>
+<rect class="box nd" x="1152" y="622" width="62" height="50" rx="8"/>
+<text class="h nd" x="1183.0" y="643" text-anchor="middle">Node 3</text>
+<text class="s nd" x="1183.0" y="661" text-anchor="middle">:8547</text>
+<rect class="box nd" x="1218" y="622" width="62" height="50" rx="8"/>
+<text class="h nd" x="1249.0" y="643" text-anchor="middle">Node 4</text>
+<text class="s nd" x="1249.0" y="661" text-anchor="middle">:8548</text>
+<text class="s" x="1020" y="694" text-anchor="start">4 validators, QBFT, 2 s blocks, free gas</text>
+<rect class="box nd" x="1020" y="708" width="260" height="44" rx="8"/>
+<text class="h nd" x="1032" y="729" text-anchor="start"></text>
+<text class="h" x="1032" y="727" text-anchor="start">ProjectChainFactory</text>
+<text class="s" x="1032" y="743" text-anchor="start">Deployed once</text>
+<rect class="box nd" x="1020" y="762" width="260" height="44" rx="8"/>
+<text class="h nd" x="1032" y="783" text-anchor="start"></text>
+<text class="h" x="1032" y="781" text-anchor="start">ProjectChain, one per project</text>
+<text class="s" x="1032" y="797" text-anchor="start">Event types and salted hashes only</text>
+<path class="ln " d="M240 105H283" marker-end="url(#m1)"/>
+<path class="ln " d="M385 105H428" marker-end="url(#m1)"/>
+<text class="lb" x="262" y="97" text-anchor="middle">HTTPS</text>
+<path class="ln " d="M430 273H242" marker-end="url(#m1)"/>
+<text class="lb " x="345" y="266" text-anchor="middle">column statistics</text>
+<path class="ln " d="M430 353H242" marker-end="url(#m1)"/>
+<text class="lb " x="345" y="346" text-anchor="middle">wrap and unwrap keys</text>
+<path class="ln " d="M430 437H242" marker-end="url(#m1)"/>
+<text class="lb " x="345" y="430" text-anchor="middle">imports and exports</text>
+<path class="ln " d="M430 700H130V479" marker-end="url(#m1)"/>
+<text class="lb " x="345" y="693" text-anchor="middle">new files on a schedule</text>
+<path class="ln " d="M430 761H242" marker-end="url(#m1)"/>
+<text class="lb " x="345" y="754" text-anchor="middle">email</text>
+<path class="ln " d="M530 450V513" marker-end="url(#m1)"/>
+<text class="lb " x="538" y="486" text-anchor="start">unlocked data</text>
+<path class="ln " d="M757 450V513" marker-end="url(#m1)"/>
+<text class="lb " x="765" y="486" text-anchor="start">cells as JSON lines</text>
+<path class="ln " d="M632 561H653" marker-end="url(#m1)" marker-start="url(#m1)"/>
+<path class="ln " d="M860 97H1018" marker-end="url(#m1)"/>
+<text class="lb " x="940" y="90" text-anchor="middle">encrypt, decrypt</text>
+<path class="ln " d="M860 205H1018" marker-end="url(#m1)"/>
+<text class="lb " x="940" y="198" text-anchor="middle">sealed keys</text>
+<path class="ln " d="M860 330H1018" marker-end="url(#m1)"/>
+<text class="lb " x="940" y="323" text-anchor="middle">SQL</text>
+<path class="ln dash" d="M860 425H920V640H998" marker-end="url(#m1)"/>
+<text class="lb dash" x="914" y="560" text-anchor="end">verify</text>
+<path class="ln " d="M860 700H960V540H1150V492" marker-end="url(#m1)"/>
+<text class="lb " x="1052" y="533" text-anchor="middle">queues, files and keys</text>
+<path class="ln " d="M860 755H998" marker-end="url(#m1)"/>
+<text class="lb " x="925" y="748" text-anchor="middle">JSON-RPC</text>
+</svg>

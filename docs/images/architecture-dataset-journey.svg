@@ -1,0 +1,64 @@
+<svg viewBox="0 40 1115 390" xmlns="http://www.w3.org/2000/svg" width="1115" height="390" role="img" aria-label="A dataset moves from S3 or upload through Bronze, Silver and Gold, with signed handoffs and manager approval before export"><style>text{font-family:Manrope,'Segoe UI',system-ui,sans-serif;fill:#17233b}
+.h{font-size:13px;font-weight:700}.s{font-size:12px}s:not(.dark,.bronze,.silver,.gold){fill:#4d586d}.zt{font-size:13px;font-weight:700}
+.lb{font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.box{fill:#fff;stroke:#c3cad6;stroke-width:1.2}.box.in{fill:#eef1f6;stroke:none}.box.main{fill:#dfe6f1;stroke:#c3cad6}.box.main~.box.in{fill:#fff}
+.box.nd{fill:#eef1f6;stroke:none}.box.dark{fill:#17233b;stroke:none}text.dark{fill:#fff}.box.open,.box.wait{fill:#fff0c9;stroke:#d9a52b}
+.box.bronze{fill:#b8703a;stroke:none}.box.silver{fill:#aeb9c7;stroke:none}.box.gold{fill:#e9b949;stroke:none}text.bronze{fill:#fff}text.silver,text.gold{fill:#17233b}
+.box.bronze{fill:#96552a}
+.zone{fill:none;stroke:#4d586d;stroke-width:1.2;stroke-dasharray:3 5}.life{stroke:#c3cad6;stroke-width:1.5;fill:none}
+.ln{fill:none;stroke:#17233b;stroke-width:1.5}.ln.dash{stroke-dasharray:6 4}.ln.key{stroke:#1b64be;stroke-width:2.5}lb.key{fill:#1b64be}.ah{fill:#17233b}.ah.key{fill:#1b64be}</style>
+<rect x="0" y="40" width="1115" height="390" fill="#fff"/>
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="m2k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path class="ah key" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="box " x="20" y="90" width="150" height="90" rx="8"/>
+<text class="h " x="32" y="111" text-anchor="start">Source</text>
+<text class="s " x="32" y="129" text-anchor="start">S3 file, scheduled</text>
+<text class="s " x="32" y="145" text-anchor="start">S3 import, or an</text>
+<text class="s " x="32" y="161" text-anchor="start">upload (.csv, .xlsx)</text>
+<rect class="box bronze" x="235" y="60" width="220" height="150" rx="8"/>
+<text class="h bronze" x="247" y="81" text-anchor="start">Bronze team</text>
+<text class="s bronze" x="247" y="99" text-anchor="start">Encrypts while the file arrives</text>
+<text class="s bronze" x="247" y="115" text-anchor="start">New random key per dataset</text>
+<text class="s bronze" x="247" y="131" text-anchor="start">Saves category raw</text>
+<text class="s bronze" x="247" y="147" text-anchor="start">Backs up the key in the vault</text>
+<rect class="box silver" x="530" y="60" width="260" height="150" rx="8"/>
+<text class="h silver" x="542" y="81" text-anchor="start">Silver team</text>
+<text class="s silver" x="542" y="99" text-anchor="start">Unlocks with a personal key file</text>
+<text class="s silver" x="542" y="115" text-anchor="start">Applies filters, recipes, notebook</text>
+<text class="s silver" x="542" y="131" text-anchor="start">Accepts the handoff, then saves</text>
+<text class="s silver" x="542" y="147" text-anchor="start">Must pass the quality rules set</text>
+<text class="s silver" x="542" y="163" text-anchor="start">Saves gold_layer or business_ready</text>
+<rect class="box gold" x="865" y="60" width="230" height="150" rx="8"/>
+<text class="h gold" x="877" y="81" text-anchor="start">Gold team</text>
+<text class="s gold" x="877" y="99" text-anchor="start">Unlocks with a personal key file</text>
+<text class="s gold" x="877" y="115" text-anchor="start">Ranks columns, warns of leakage</text>
+<text class="s gold" x="877" y="131" text-anchor="start">Accepts the handoff, then saves</text>
+<text class="s gold" x="877" y="147" text-anchor="start">Must pass the quality rules set</text>
+<text class="s gold" x="877" y="163" text-anchor="start">Saves category final</text>
+<rect class="box dark" x="530" y="290" width="565" height="70" rx="8"/>
+<text class="h dark" x="542" y="311" text-anchor="start">Project manager approves or rejects the export</text>
+<text class="s dark" x="542" y="329" text-anchor="start">Signed in the browser with ECDSA P-256. The server verifies it and records it in the ledger.</text>
+<rect class="box " x="235" y="280" width="220" height="90" rx="8"/>
+<text class="h " x="247" y="301" text-anchor="start">Leaves the platform</text>
+<text class="s " x="247" y="319" text-anchor="start">Written to customer&#x27;s S3, or</text>
+<text class="s " x="247" y="335" text-anchor="start">downloaded within 24 hours</text>
+<text class="s " x="247" y="351" text-anchor="start">as CSV, Excel or Parquet</text>
+<path class="ln " d="M170 135H233" marker-end="url(#m2)"/>
+<text class="lb " x="201" y="127" text-anchor="middle">raw file</text>
+<path class="ln " d="M455 110H528" marker-end="url(#m2)"/>
+<text class="lb " x="491" y="102" text-anchor="middle">raw + keys</text>
+<path class="ln " d="M790 110H863" marker-end="url(#m2)"/>
+<text class="lb " x="826" y="102" text-anchor="middle">gold_layer</text>
+<path class="ln dash" d="M530 175H457" marker-end="url(#m2)"/>
+<text class="lb dash" x="493" y="192" text-anchor="middle">rejected</text>
+<path class="ln dash" d="M865 175H792" marker-end="url(#m2)"/>
+<text class="lb dash" x="828" y="192" text-anchor="middle">rejected</text>
+<path class="ln " d="M660 210V288" marker-end="url(#m2)"/>
+<text class="lb " x="668" y="253" text-anchor="start">business_ready</text>
+<path class="ln " d="M980 210V288" marker-end="url(#m2)"/>
+<text class="lb " x="988" y="253" text-anchor="start">final</text>
+<path class="ln " d="M530 325H457" marker-end="url(#m2)"/>
+<text class="lb " x="493" y="317" text-anchor="middle">approved</text>
+<text class="lb" x="20" y="412" text-anchor="start">Every step is recorded in the project&#x27;s ledger. Raw and gold_layer datasets can never be exported.</text>
+</svg>
