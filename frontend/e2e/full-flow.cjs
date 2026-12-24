@@ -206,6 +206,9 @@ const drop = (key, body) => bucket.set(key, { body, etag: require("crypto").crea
     say("exported and verified");
     drop("incoming/january.csv", fs.readFileSync(csv()));
     await mgr.getByRole("tab", { name: "S3" }).click(); await mgr.getByLabel("Name").fill("Client files"); await mgr.getByLabel("Bucket").fill("client-files"); await mgr.getByLabel("Folder").fill("incoming/"); await mgr.press_("Connect"); await mgr.getByText("client-files/incoming/").waitFor();
+    await mgr.press_("Edit"); await mgr.locator("dialog").getByLabel("Folder").fill("wrong/"); await mgr.press_("Save changes"); await mgr.getByText("client-files/wrong/").waitFor();
+    mgr.once("dialog", (d) => d.accept()); await mgr.press_("Delete"); await mgr.getByText("None yet.").waitFor();
+    await mgr.getByLabel("Name").fill("Client files"); await mgr.getByLabel("Bucket").fill("client-files"); await mgr.getByLabel("Folder").fill("incoming/"); await mgr.press_("Connect"); await mgr.getByText("client-files/incoming/").waitFor();
     await mgr.getByRole("tab", { name: "Imports" }).click(); await mgr.press_("New scheduled import"); const sd = mgr.locator("dialog");
     await sd.getByLabel("Name", { exact: true }).fill("Monthly sales"); await sd.getByLabel("Clean with this recipe").first().selectOption({ label: "Monthly clean" }); await mgr.shot("new-import"); await mgr.press_("Schedule"); await mgr.getByRole("heading", { name: "Monthly sales" }).waitFor();
     drop("incoming/february.csv", fs.readFileSync(csv())); await mgr.press_("Check now"); await mgr.getByRole("cell", { name: "february.csv" }).waitFor({ timeout: 30000 }); await mgr.shot("imports");

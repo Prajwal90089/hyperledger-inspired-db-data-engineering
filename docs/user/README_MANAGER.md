@@ -25,6 +25,10 @@ You can ask for a lowest quality score, a limit on missing values, a smallest nu
 - Each change is recorded on the blockchain, and Silver and Gold are told.
 - The personal details rule looks for known names and patterns. It can miss some, so still check before you approve an export.
 
+## S3 connections
+
+Click **Test** after connecting. If you made a typing mistake, click **Edit**. **Delete** removes the connection from EnhanceX only: imported files stay, and nothing changes in AWS. While a scheduled import or an unfinished export uses a connection, you cannot delete it or change its bucket or folder.
+
 ## Scheduled imports
 
 Choose a connected bucket, a folder and how often to look: every 15 minutes, hour, 6 hours or day. New CSV and Excel files are encrypted, and Silver gets the key files by email, just as when Bronze imports a file by hand.

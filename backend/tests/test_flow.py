@@ -124,6 +124,8 @@ def test_full_flow(project):
         w["bron"].post(f"/projects/{pid}/datasets/import", {"connection_id": c, "key": "secret/other.csv"}, 403)
         w["second"] = w["bron"].post(f"/projects/{pid}/datasets/import", {"connection_id": c, "key": "in/more.csv"}, 201)["id"]
         e = silver.post(f"/datasets/{business}/exports", {"destination": "s3", "connection_id": c, "format": "xlsx"}, 201)["id"]
+        for call in (("DELETE", {}), ("PUT", {"json": {"name": "Client", "bucket": "elsewhere"}})):  # the approval must reach the place that was asked for
+            assert "export" in w["mgr"].call(call[0], f"/s3-connections/{c}", 409, **call[1])["detail"]
         assert w["mgr"].decide_export(e, dataset(silver, w, business)["sha256"])["status"] == "completed"
         assert any(o["Key"].endswith("Houses_clean.xlsx") for o in s3.list_objects_v2(Bucket="client-bucket")["Contents"])
 

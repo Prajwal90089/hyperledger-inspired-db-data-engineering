@@ -67,6 +67,7 @@ AWS and Claude were replaced by stand-ins in these tests, and emails were saved 
 
 ## M8. Bronze
 - [x] S3 connection, testing and file browsing (with a stand-in for AWS)
+- [x] The manager can edit and delete S3 connections, unless an import or export still uses them
 - [x] CSV and Excel import and manual upload
 - [x] Immediate encryption, hash and ledger entry
 - [x] Key file made for each person in the Silver team

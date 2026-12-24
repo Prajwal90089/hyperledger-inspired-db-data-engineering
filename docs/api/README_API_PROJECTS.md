@@ -10,6 +10,8 @@
 | `POST /teams/{id}/members` | Manager | `user_id`. Sends key files for waiting datasets |
 | `DELETE /teams/{id}/members/{user_id}` | Manager | Replaces every key the person could use |
 | `POST /projects/{id}/s3-connections` | Manager | `name`, `bucket`, `prefix`, `region`, `role_arn`. Returns `external_id` for the role |
+| `PUT /s3-connections/{id}` | Manager | Same fields as above. The bucket and folder cannot change while a scheduled import or unfinished export uses them |
+| `DELETE /s3-connections/{id}` | Manager | Not while a scheduled import or unfinished export uses it. Imported data stays |
 | `GET /projects/{id}/approvals` | Manager | Export requests and key problems |
 | `POST /exports/{id}/decide` | Manager | `accept`, `reason`, `signature` |
 | `POST /recovery-requests/{id}/decide` | Manager | `approve` |

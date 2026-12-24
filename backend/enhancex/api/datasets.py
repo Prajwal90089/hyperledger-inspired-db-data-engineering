@@ -162,7 +162,7 @@ async def upload(project_id: str, filename: str, request: Request, user: User = 
 
 def connection(db: Session, project_id: str, connection_id: str | None) -> S3Connection:
     c = db.get(S3Connection, connection_id) if connection_id else None
-    if not c or c.project_id != project_id:
+    if not c or c.project_id != project_id or c.removed_at:
         raise HTTPException(404, "S3 connection not found")
     return c
 
@@ -175,7 +175,7 @@ def aws_problem(e: Exception) -> HTTPException:
 @router.get("/s3-connections/{connection_id}/files")
 def s3_files(connection_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = db.get(S3Connection, connection_id)
-    if not c:
+    if not c or c.removed_at:
         raise HTTPException(404, "S3 connection not found")
     p = get_project(db, user, c.project_id)
     try:
@@ -370,6 +370,8 @@ def decide_export(export_id: str, body: Decision, user: User = Depends(manager),
     retry = e.status == "failed" and body.accept
     if e.status != "pending" and not retry:
         raise HTTPException(409, "This was already decided")
+    if retry and e.connection_id and db.get(S3Connection, e.connection_id).removed_at:
+        raise HTTPException(409, "The S3 connection was deleted. Ask for a new export")
     word = "accept" if body.accept else "reject"
     require_signature(user, f"enhancex:v1:export:{e.id}:{word}:{d.data_sha256}:{body.reason}", body.signature)
     e.status, e.decided_by, e.reason, e.signature, e.decided_at, e.error = "approved" if body.accept else "rejected", user.id, body.reason, body.signature, now(), ""

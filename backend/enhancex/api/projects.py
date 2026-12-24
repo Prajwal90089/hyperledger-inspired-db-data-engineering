@@ -11,6 +11,7 @@ from ..db import (
     Dataset,
     Export,
     Handoff,
+    ImportSchedule,
     KeyRecipient,
     KeyRecord,
     LedgerBlock,
@@ -22,6 +23,7 @@ from ..db import (
     User,
     WorkSession,
     get_db,
+    now,
 )
 from ..mail import notify
 from ..quality import Rules
@@ -119,8 +121,8 @@ def project(project_id: str, user: User = Depends(current_user), db: Session = D
     teams = []
     for t in db.scalars(select(Team).where(Team.project_id == p.id).order_by(Team.layer)):
         teams.append({"id": t.id, "layer": t.layer, "name": t.name, "members": [{"id": u.id, "name": u.name, "has_keys": bool(u.encryption_public_key)} for u in service.members(db, t)]})
-    conns = db.scalars(select(S3Connection).where(S3Connection.project_id == p.id))
-    return {**brief(db, p, user), "teams": teams, "connections": [{"id": c.id, "name": c.name, "bucket": c.bucket, "prefix": c.prefix, "region": c.region} for c in conns],
+    conns = db.scalars(select(S3Connection).where(S3Connection.project_id == p.id, S3Connection.removed_at.is_(None)).order_by(S3Connection.name, S3Connection.id))
+    return {**brief(db, p, user), "teams": teams, "connections": [{"id": c.id, "name": c.name, "bucket": c.bucket, "prefix": c.prefix, "region": c.region, **({"role_arn": c.role_arn} if user.id == p.manager_id else {})} for c in conns],
             "contract_address": p.contract_address, "quality_rules": p.quality_rules, "notebooks": kernel.available()}
 
 
@@ -194,11 +196,51 @@ def remove_member(team_id: str, user_id: str, user: User = Depends(manager), db:
     return {"rotated": len(affected)}
 
 
+def needs_access(body: NewConnection):
+    if not body.role_arn and not settings().s3_allow_platform_credentials:
+        raise HTTPException(422, "Enter the AWS role that gives EnhanceX access to the bucket")
+
+
+def managed_connection(connection_id: str, user: User = Depends(manager), db: Session = Depends(get_db)) -> S3Connection:
+    c = db.get(S3Connection, connection_id)
+    if not c or c.removed_at:
+        raise HTTPException(404, "S3 connection not found")
+    managed_project(db, user, c.project_id)
+    return c
+
+
+def not_in_use(db: Session, c: S3Connection):
+    """Imports and exports must not quietly end up somewhere else."""
+    if names := db.scalars(select(ImportSchedule.name).where(ImportSchedule.connection_id == c.id).order_by(ImportSchedule.name)).all():
+        raise HTTPException(409, f"Scheduled imports use this connection: {', '.join(names)}. Delete them on the Imports tab first")
+    if db.scalar(select(Export.id).where(Export.connection_id == c.id, Export.status.in_(["pending", "approved"])).limit(1)):
+        raise HTTPException(409, "An export to this connection is not finished. Decide on it on the Approvals tab first")
+
+
+@router.put("/s3-connections/{connection_id}")
+def edit_connection(body: NewConnection, c: S3Connection = Depends(managed_connection), db: Session = Depends(get_db)):
+    needs_access(body)
+    if (body.bucket, body.prefix) != (c.bucket, c.prefix):
+        not_in_use(db, c)
+    for k, v in body.model_dump().items():
+        setattr(c, k, v)
+    db.commit()
+    return {}
+
+
+@router.delete("/s3-connections/{connection_id}")
+def remove_connection(c: S3Connection = Depends(managed_connection), db: Session = Depends(get_db)):
+    """Datasets that came from it stay, and nothing changes in AWS."""
+    not_in_use(db, c)
+    c.removed_at = now()
+    db.commit()
+    return {}
+
+
 @router.post("/projects/{project_id}/s3-connections", status_code=201)
 def add_connection(project_id: str, body: NewConnection, user: User = Depends(manager), db: Session = Depends(get_db)):
     p = managed_project(db, user, project_id)
-    if not body.role_arn and not settings().s3_allow_platform_credentials:
-        raise HTTPException(422, "Enter the AWS role that gives EnhanceX access to the bucket")
+    needs_access(body)
     c = S3Connection(project_id=p.id, **body.model_dump())
     db.add(c)
     db.commit()

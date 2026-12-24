@@ -180,6 +180,42 @@ def test_who_may_schedule(world, s3):
     w["rival_silv"].get(path, 404)
 
 
+def test_connections_can_be_changed_and_deleted(world, s3):
+    w, (pid, c, put) = world, s3
+    url, right = f"/s3-connections/{c}", {"name": "Drop", "bucket": BUCKET, "prefix": "in/"}
+
+    def connections(who="mgr"):
+        return w[who].get(f"/projects/{pid}")["connections"]
+
+    put("in/a.csv")
+    w["mgr"].call("PUT", url, json={**right, "name": "Typo", "prefix": "Folder in/"})
+    assert connections()[0]["prefix"] == "Folder in/" and w["bron"].get(f"{url}/files")["files"] == []
+    w["mgr"].call("PUT", url, json=right)
+    assert [f["key"] for f in w["bron"].get(f"{url}/files")["files"]] == ["in/a.csv"]
+    assert "role_arn" in connections()[0] and "role_arn" not in connections("bron")[0]
+    for who, status in (("bron", 403), ("acme", 403), ("rival_mgr", 404)):
+        w[who].call("PUT", url, status, json=right)
+        w[who].call("DELETE", url, status)
+    w["mgr"].call("PUT", url, 422, json={**right, "bucket": "Not A Bucket"})
+
+    # a schedule keeps its folder, but the name, region and role can change
+    sid = w["mgr"].post(f"/projects/{pid}/imports", {"name": "Nightly", "connection_id": c, "include_existing": True}, 201)["id"]
+    assert tick() == 1
+    assert "Nightly" in w["mgr"].call("PUT", url, 409, json={**right, "prefix": "other/"})["detail"]
+    assert "Nightly" in w["mgr"].call("DELETE", url, 409)["detail"]
+    w["mgr"].call("PUT", url, json={**right, "name": "Renamed"})
+    w["mgr"].call("DELETE", f"/imports/{sid}")
+
+    w["mgr"].call("DELETE", url)
+    assert connections() == [] and names(w, pid) == ["a.csv"]
+    assert [f["file"] for f in w["bron"].get(f"/projects/{pid}/imports")["files"]] == ["a.csv"]  # the history stays
+    w["bron"].get(f"{url}/files", 404)
+    w["mgr"].call("PUT", url, 404, json=right)
+    w["mgr"].call("DELETE", url, 404)
+    w["bron"].post(f"/projects/{pid}/datasets/import", {"connection_id": c, "key": "in/a.csv"}, 404)
+    w["mgr"].post(f"/projects/{pid}/imports", {"name": "X", "connection_id": c}, 404)
+
+
 def test_nothing_comes_in_when_the_project_or_subscription_ended(world, s3, monkeypatch):
     from enhancex import auth
 

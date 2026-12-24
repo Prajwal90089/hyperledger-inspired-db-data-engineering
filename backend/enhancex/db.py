@@ -150,6 +150,7 @@ class S3Connection(Base):
     prefix: Mapped[str] = mapped_column(default="")
     region: Mapped[str]
     role_arn: Mapped[str] = mapped_column(default="")
+    removed_at: Mapped[datetime | None]  # kept, because imported files and exports refer to it
 
 
 class Dataset(Base):

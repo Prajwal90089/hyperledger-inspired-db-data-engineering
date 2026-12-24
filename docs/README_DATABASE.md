@@ -23,7 +23,7 @@ The design follows the owner's sketch: a company has **channels** (projects), ea
 | recipes | id P, project_id F, created_by F, name, layer, steps, created_at |
 | import_schedules | id P, project_id F, connection_id F, created_by F, recipe_id F, name, folder, name_contains, every_minutes, active, error, last_run_at, next_run_at, created_at |
 | imported_files | id P, connection_id F, schedule_id F, dataset_id F, recipe_id F, key, etag, status, error, at |
-| s3_connections | id P, project_id F, name, bucket, prefix, region, role_arn |
+| s3_connections | id P, project_id F, name, bucket, prefix, region, role_arn, removed_at |
 | peer_data | id P, project_id F, team_id F, created_by F, parent_id F, layer, category, name, tag, file_name, file_type, size_bytes, data_sha256, ciphertext_sha256, storage_path, version_status, summary, created_at |
 | peer_members | team_id P F, user_id P F, project_id F, added_at |
 | exports | id P, dataset_id F, requested_by F, destination, connection_id F, file_name, format, status, decided_by F, reason, signature, error, created_at, decided_at |

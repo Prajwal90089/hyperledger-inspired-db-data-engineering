@@ -217,21 +217,41 @@ function Ledger({ id }: { id: string }) {
   );
 }
 
-function Connections({ p, refresh }: any) {
-  const { user } = useApp();
-  const empty = { name: "", bucket: "", prefix: "", region: "us-east-1", role_arn: "" }, [f, setF] = useState(empty), [busy, run] = useAction();
+const NO_BUCKET = { name: "", bucket: "", prefix: "", region: "us-east-1", role_arn: "" };
+
+function BucketForm({ start, button, onSave }: { start: typeof NO_BUCKET; button: string; onSave: (f: typeof NO_BUCKET) => Promise<unknown> }) {
+  const { user } = useApp(), [f, setF] = useState(start), [busy, run] = useAction();
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value.trim() });
   return (
+    <Form onSubmit={() => run(async () => { await onSave(f); setF(start); })}>
+      <Field label="Name"><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <div className="grid2"><Field label="Bucket"><input required value={f.bucket} onChange={set("bucket")} /></Field><Field label="Region"><input required value={f.region} onChange={set("region")} /></Field></div>
+      <Field label="Folder" hint="Only files inside this folder can be used"><input value={f.prefix} onChange={set("prefix")} placeholder="incoming/" /></Field>
+      <Field label="AWS role" hint={`The role must trust EnhanceX with this external ID: ${user!.company_id}`}><input value={f.role_arn} onChange={set("role_arn")} placeholder="arn:aws:iam::123456789012:role/enhancex" /></Field>
+      <div><button className="btn primary" disabled={busy}>{button}</button></div>
+    </Form>
+  );
+}
+
+function Connections({ p, refresh }: any) {
+  const { toast } = useApp(), [edit, setEdit] = useState<any>(null), [busy, run] = useAction();
+  const remove = (c: any) => confirm(`Delete the connection ${c.name}? Files that already came in stay, and nothing is deleted in AWS.`) && run(() => api(`/s3-connections/${c.id}`, { method: "DELETE" }), "Deleted").then((ok) => ok && refresh());
+  return (
     <div className="grid2">
-      <section className="card stack"><h2>Connected buckets</h2>{p.connections.map((c: any) => <div key={c.id} className="row between"><div><b>{c.name}</b><p className="muted">{c.bucket}/{c.prefix} ({c.region})</p></div><button className="btn small" disabled={busy} onClick={() => run(async () => { await api(`/s3-connections/${c.id}/files`); }, "The connection works")}>Test</button></div>)}{!p.connections.length && <p className="muted">None yet.</p>}</section>
+      <section className="card stack"><h2>Connected buckets</h2>
+        {p.connections.map((c: any) => (
+          <div key={c.id} className="stack" style={{ gap: 6 }}><div><b>{c.name}</b><p className="muted" style={{ overflowWrap: "anywhere" }}>{c.bucket}/{c.prefix} ({c.region})</p></div>
+            <div className="row"><button className="btn small" disabled={busy} onClick={() => run(async () => { await api(`/s3-connections/${c.id}/files`); }, "The connection works")}>Test</button>
+              <button className="btn small" disabled={busy} onClick={() => setEdit(c)}>Edit</button>
+              <button className="btn small danger" disabled={busy} onClick={() => remove(c)}>Delete</button></div></div>
+        ))}
+        {!p.connections.length && <p className="muted">None yet.</p>}</section>
       <section className="card stack"><h2>Connect a bucket</h2>
-        <Form onSubmit={async () => { if (await run(() => post(`/projects/${p.id}/s3-connections`, f), "Connected")) { setF(empty); refresh(); } }}>
-          <Field label="Name"><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <div className="grid2"><Field label="Bucket"><input required value={f.bucket} onChange={set("bucket")} /></Field><Field label="Region"><input required value={f.region} onChange={set("region")} /></Field></div>
-          <Field label="Folder" hint="Only files inside this folder can be used"><input value={f.prefix} onChange={set("prefix")} placeholder="incoming/" /></Field>
-          <Field label="AWS role" hint={`The role must trust EnhanceX with this external ID: ${user!.company_id}`}><input value={f.role_arn} onChange={set("role_arn")} placeholder="arn:aws:iam::123456789012:role/enhancex" /></Field>
-          <div><button className="btn primary" disabled={busy}>Connect</button></div>
-        </Form></section>
+        <BucketForm start={NO_BUCKET} button="Connect" onSave={async (f) => { await post(`/projects/${p.id}/s3-connections`, f); toast("Connected"); refresh(); }} /></section>
+      {edit && <Modal title={`Edit ${edit.name}`} onClose={() => setEdit(null)}>
+        <BucketForm start={{ name: edit.name, bucket: edit.bucket, prefix: edit.prefix, region: edit.region, role_arn: edit.role_arn ?? "" }} button="Save changes"
+          onSave={async (f) => { await api(`/s3-connections/${edit.id}`, { method: "PUT", body: f }); toast("Saved. Test it to check that AWS accepts it"); setEdit(null); refresh(); }} />
+      </Modal>}
     </div>
   );
 }
