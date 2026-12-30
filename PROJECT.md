@@ -234,6 +234,8 @@ Based on the owner's "Hyperledger inspired database" sketch: **Company → Chann
 
 ## 8. Architecture
 
+Diagrams are in [architecture](architecture/README.md).
+
 | Part | Technology |
 |---|---|
 | Web app | React and TypeScript, built with Vite and served by the API. Charts are drawn by our own SVG code |

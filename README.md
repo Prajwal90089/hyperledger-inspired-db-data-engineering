@@ -20,6 +20,10 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 - What works and what does not yet: [CHECKLIST.md](CHECKLIST.md)
 - Full specification: [PROJECT.md](PROJECT.md)
 
+## Architecture
+
+[Diagrams of the whole system](architecture/README.md): parts, workflow, encryption, blockchain, database, security and deployment.
+
 ## Documentation
 
 | For | Read |
@@ -36,5 +40,6 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 | `backend/enhancex` | API, filters, feature selection, encryption, worker |
 | `frontend/src` | Web app |
 | `blockchain/contracts` | Smart contracts |
+| `architecture` | Diagrams of how it all works |
 | `infra` | Development script, Besu, notebook container, services, backups |
 | `backend/tests`, `frontend/e2e` | Tests |
