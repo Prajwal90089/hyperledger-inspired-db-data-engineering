@@ -1,0 +1,6 @@
+flowchart TB
+    R["Employee reports a key file"] --> M{"Manager<br/>approves?"}
+    M -->|No| X["Employee is told"]
+    M -->|"Yes, lost"| L["Read the key backup"] --> L2["Mail the same key again,<br/>locked to that person"]
+    M -->|"Yes, stolen"| S["Create a new key and<br/>encrypt the data again"] --> S2["Mail new key files<br/>to everyone who should have one"] --> S3["Delete the old file and<br/>old key backup"]
+    T["Someone leaves a team"] --> S

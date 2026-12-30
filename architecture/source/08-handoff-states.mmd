@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Pending: Dataset handed to the next team
+    Pending --> Accepted: Signed by the receiving team
+    Pending --> Rejected: Signed, with a reason
+    Accepted --> [*]: Results can now be saved
+    Rejected --> [*]: The earlier team sends a new dataset

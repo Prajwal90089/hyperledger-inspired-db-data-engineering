@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor B as Bronze employee
+    participant A as API
+    participant F as Encrypted storage
+    participant V as Key vault
+    participant D as Database
+    participant W as Worker
+    actor S as Silver employees
+    B->>A: Upload, or choose a file in S3
+    A->>A: Create a new random key
+    loop Every 1 MB
+        A->>F: Write an encrypted piece
+    end
+    Note over A,F: The original never touches the disk
+    A->>V: Store the wrapped key backup
+    A->>D: Save the dataset, handoff and history
+    loop Every person in the Silver team
+        A->>A: Lock the key with their public key
+        A->>D: Put the email in the outbox, encrypted
+    end
+    W->>D: Take waiting emails
+    W-->>S: Key file by email

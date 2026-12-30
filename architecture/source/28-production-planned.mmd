@@ -1,0 +1,9 @@
+flowchart TB
+    U["Browsers"] -->|HTTPS| LB["Caddy or load balancer<br/>keeps each person on one server"]
+    LB --> A1["App server 1"]
+    LB --> A2["App server 2"]
+    A1 & A2 --> PG[("PostgreSQL<br/>with a standby")]
+    A1 & A2 --> FS[("Shared storage<br/>encrypted data and vault")]
+    A1 & A2 --> KMS["AWS KMS"]
+    W["Worker<br/>one writes to Besu at a time"] --> PG & FS & KMS
+    A1 & A2 & W --> B[("Besu<br/>4 nodes on 4 machines")]

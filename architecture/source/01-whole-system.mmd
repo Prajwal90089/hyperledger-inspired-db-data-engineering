@@ -1,0 +1,15 @@
+flowchart TB
+    S3[("Customer's AWS S3")] -->|"CSV, Excel"| B["Bronze team<br/>brings in raw data"]
+    PC["Upload from a computer"] --> B
+    B -->|"encrypted data and key files"| S["Silver team<br/>cleans it"]
+    S -->|"encrypted data and key files"| G["Gold team<br/>chooses columns"]
+    S -->|"Business Ready data"| A{"Manager<br/>approves"}
+    G -->|"Final data"| A
+    A --> OUT["S3 or download"]
+    B & S & G & A -.->|"hash of every step"| C[("Hyperledger Besu")]
+    classDef bronze fill:#b8703a,stroke:#8a5128,color:#fff
+    classDef silver fill:#5f6d83,stroke:#465266,color:#fff
+    classDef gold fill:#d9a52b,stroke:#a67c17,color:#17233b
+    class B bronze
+    class S silver
+    class G gold

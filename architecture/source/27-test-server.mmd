@@ -1,0 +1,21 @@
+flowchart TB
+    U["Browser"] -->|"SSH tunnel to port 8000"| APP
+    U -.->|"HTTPS, if there is a domain"| C["Caddy"] -.-> APP
+    subgraph VM["One Ubuntu server"]
+        C
+        subgraph SD["System services"]
+            APP["enhancex<br/>port 8000, local only"]
+            W["enhancex-worker"]
+        end
+        subgraph DK["Docker"]
+            PG[("PostgreSQL")]
+            B[("Besu, 4 nodes")]
+            N["Notebook containers"]
+        end
+        FS[("/srv/enhancex<br/>data, vault, keys, mail")]
+        BAK[("/var/backups/enhancex")]
+    end
+    APP --> N & PG & B & FS
+    W --> PG & B & FS
+    FS -.->|"data and vault"| BAK
+    PG -.->|"database"| BAK

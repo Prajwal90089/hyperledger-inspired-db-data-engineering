@@ -1,0 +1,10 @@
+flowchart LR
+    E["Employee's code"] --> A["API"]
+    A -->|code| K
+    subgraph K["Container, one for each open dataset"]
+        PY["Python, as an ordinary user<br/>limited memory, processor and time"]
+    end
+    IN[("Copy of the table<br/>read-only")] --> PY
+    PY --> OUT[("Results folder")]
+    OUT -->|"checked before use"| A
+    PY -.-x|blocked| NET["Internet, database,<br/>Besu, keys"]

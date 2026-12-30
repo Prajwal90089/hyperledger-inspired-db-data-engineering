@@ -1,0 +1,9 @@
+flowchart LR
+    PASS["Employee's passphrase"] -->|"PBKDF2, AES-256-GCM"| PRIV["Private keys<br/>stored in the browser"]
+    PRIV ---|pair| PUB["Public keys<br/>stored in the database"]
+    PUB -->|"RSA-OAEP 3072"| KF["Key file<br/>locked to one person"]
+    DK["Dataset key<br/>new for every dataset"] --> KF
+    DK -->|AES-256-GCM| DATA["Encrypted dataset"]
+    MK["Master key<br/>AWS KMS or a file"] -->|wraps| BK["Key backup in the vault"]
+    DK --> BK
+    DK -->|"SHA-256"| FP["Fingerprint<br/>in the history"]

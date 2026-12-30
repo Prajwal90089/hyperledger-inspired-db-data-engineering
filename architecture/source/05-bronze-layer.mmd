@@ -1,0 +1,5 @@
+flowchart LR
+    U["Upload"] --> E["Encrypted<br/>raw dataset"]
+    I["Import from S3"] --> E
+    A["Scheduled import"] --> E
+    E --> S["Silver gets<br/>key files"]

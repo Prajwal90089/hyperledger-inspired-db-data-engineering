@@ -1,0 +1,6 @@
+flowchart LR
+    D["Open dataset"] --> F{"describe<br/>in ai.py"}
+    F -->|"column names, types, counts,<br/>some averages"| C["Claude API"]
+    Q["The question, and the code<br/>in the current cell"] --> C
+    F -.-x|"never sent"| N["Rows, text values, minimum,<br/>maximum, blocked columns"]
+    C -->|suggestions| E["Employee decides"]

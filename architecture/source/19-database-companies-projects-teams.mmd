@@ -1,0 +1,50 @@
+erDiagram
+    companies ||--o{ subscriptions : has
+    companies ||--o{ users : employs
+    companies ||--o{ channels : owns
+    users ||--o{ channels : manages
+    channels ||--|{ peers : "has three"
+    peers ||--o{ peer_members : has
+    users ||--o{ peer_members : "is one of"
+    users ||--o{ alerts : receives
+    companies {
+        string id PK
+        string name
+    }
+    subscriptions {
+        string id PK
+        string company_id FK
+        datetime start_date
+        int allotted_days
+    }
+    users {
+        string id PK
+        string company_id FK
+        string role
+        string password_hash
+        string encryption_public_key
+        string signing_public_key
+    }
+    channels {
+        string id PK
+        string company_id FK
+        string manager_id FK
+        string status
+        string contract_address
+        json quality_rules
+    }
+    peers {
+        string id PK
+        string project_id FK
+        int layer
+    }
+    peer_members {
+        string team_id PK,FK
+        string user_id PK,FK
+        string project_id FK
+    }
+    alerts {
+        string id PK
+        string user_id FK
+        string message
+    }

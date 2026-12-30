@@ -234,7 +234,7 @@ Based on the owner's "Hyperledger inspired database" sketch: **Company → Chann
 
 ## 8. Architecture
 
-Diagrams are in [architecture](architecture/README.md).
+Diagrams are in [architecture](architecture).
 
 | Part | Technology |
 |---|---|

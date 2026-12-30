@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor PA as Platform admin
+    actor CA as Company admin
+    actor M as Manager
+    actor B as Bronze
+    actor S as Silver
+    actor G as Gold
+    participant X as EnhanceX
+    PA->>X: Add a company and its subscription
+    X-->>CA: Invitation by email
+    CA->>X: Invite managers and employees
+    M->>X: Create a project with three teams
+    X-->>B: Alert to everyone in the teams
+    X-->>S: Alert
+    X-->>G: Alert
+    opt Files come from S3
+        M->>X: Connect the bucket
+    end
+    B->>X: Import from S3 or upload
+    X->>X: Encrypt while it arrives
+    X-->>S: Key file for each person
+    S->>X: Unlock, check and accept
+    S->>X: Clean and save as Gold Layer
+    X-->>G: Key file for each person
+    G->>X: Unlock, check and accept
+    G->>X: Choose columns and save the final dataset
+    G->>X: Ask to export
+    X-->>M: Approval needed
+    M->>X: Approve with a signature
+    X-->>G: Sent to S3, or ready to download
+    M->>X: Complete the project

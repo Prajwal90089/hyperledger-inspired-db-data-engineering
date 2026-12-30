@@ -1,0 +1,8 @@
+flowchart LR
+    R["Request"] --> H{"Comes from<br/>our web app?"}
+    H -->|Yes| S{"Signed in<br/>completely?"}
+    S -->|Yes| U{"Subscription<br/>active?"}
+    U -->|"Yes, or only reading"| O{"Right<br/>role?"}
+    O -->|Yes| P{"Own company,<br/>own project?"}
+    P -->|Yes| OK["Allowed"]
+    H & S & U & O & P -->|No| X["Refused"]

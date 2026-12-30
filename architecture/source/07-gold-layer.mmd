@@ -1,0 +1,7 @@
+flowchart LR
+    U["Unlock"] --> Q{"Good to<br/>work with?"}
+    Q -->|No| B["Back to Silver,<br/>with a reason"]
+    Q -->|Yes| C["Correlations and<br/>suggested columns"]
+    C --> R{"Quality<br/>rules met?"}
+    R -->|No| C
+    R -->|Yes| F["Final dataset:<br/>can be exported"]

@@ -1,0 +1,7 @@
+flowchart TB
+    C["Someone clicks Check now"] --> A["Recalculate every link<br/>in the database"]
+    C --> B["Compare each entry<br/>with Besu"]
+    C --> F["Hash every encrypted file and<br/>compare it with the history"]
+    A & B & F --> R{"Any difference?"}
+    R -->|No| OK["History is intact"]
+    R -->|Yes| BAD["Shows what was changed or is missing"]

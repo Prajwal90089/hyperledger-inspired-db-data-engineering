@@ -1,0 +1,11 @@
+flowchart TB
+    T["Worker looks for schedules that are due"] --> A{"Project active and<br/>subscription valid?"}
+    A -->|No| N["Try at the next time"]
+    A -->|Yes| L["List CSV and Excel files<br/>in the S3 folder"]
+    L -->|"AWS refuses"| W["Tell the manager and Bronze once"] --> N
+    L --> K{"This version of the file<br/>seen before?"}
+    K -->|Yes| SK["Skip"]
+    K -->|No| I["Encrypt and hand to Silver"]
+    I -->|"File cannot be used"| BAD["Note it and tell the manager and Bronze"]
+    I --> OK["Mail key files to Silver"]
+    OK --> R["The chosen recipe runs<br/>when Silver unlocks the file"]

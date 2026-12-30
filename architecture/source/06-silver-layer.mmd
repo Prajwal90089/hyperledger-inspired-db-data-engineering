@@ -1,0 +1,8 @@
+flowchart LR
+    U["Unlock"] --> Q{"Good to<br/>work with?"}
+    Q -->|No| B["Back to Bronze,<br/>with a reason"]
+    Q -->|Yes| C["Filters, recipes<br/>or notebook"]
+    C --> R{"Quality<br/>rules met?"}
+    R -->|No| C
+    R -->|Yes| BR["Business Ready:<br/>can be exported"]
+    R -->|Yes| GL["Gold Layer:<br/>goes to Gold"]

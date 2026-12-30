@@ -1,0 +1,10 @@
+flowchart TB
+    L["Email and password"] --> C{"Correct?"}
+    C -->|"No, limited tries"| L
+    C -->|Yes| A{"Sign-in code<br/>already set up?"}
+    A -->|Yes| V["Enter the code"] --> T
+    A -->|No| T{"Temporary<br/>password?"}
+    T -->|Yes| N["Choose a new password"] --> R
+    T -->|No| R{"Admin or manager<br/>without a code?"}
+    R -->|Yes| Q["Set up sign-in codes"] --> OK["Signed in"]
+    R -->|No| OK

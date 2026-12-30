@@ -1,0 +1,25 @@
+classDiagram
+    class ProjectChainFactory {
+        +address writer
+        +mapping chainOf
+        +uint256 total
+        +createProjectChain(projectRef, dataHash, occurredAt)
+    }
+    class ProjectChain {
+        +address writer
+        +bytes32 projectRef
+        -Block[] blocks
+        +addBlock(index, eventType, dataHash, occurredAt)
+        +height()
+        +getBlock(index)
+        +getBlocks(from, count)
+    }
+    class Block {
+        +bytes32 previousHash
+        +bytes32 eventType
+        +bytes32 dataHash
+        +uint64 occurredAt
+        +bytes32 blockHash
+    }
+    ProjectChainFactory "1" --> "many" ProjectChain : creates one per project
+    ProjectChain "1" *-- "many" Block : keeps in order

@@ -1,0 +1,16 @@
+sequenceDiagram
+    autonumber
+    actor E as Employee
+    participant B as Browser
+    participant A as API
+    participant F as Encrypted storage
+    participant M as Memory
+    E->>B: Choose the key file and enter the passphrase
+    B->>B: Unlock the dataset key with the private key
+    B->>A: Send the dataset key over HTTPS
+    A->>A: Check team, recipient list and key fingerprint
+    A->>F: Read the encrypted file
+    A->>A: Decrypt and compare the file's hash
+    A->>M: Keep the table for this session
+    A-->>B: Open the workspace
+    Note over A,M: Wiped on Lock, or after an hour without use

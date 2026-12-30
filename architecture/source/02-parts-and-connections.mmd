@@ -1,0 +1,36 @@
+flowchart TB
+    U["Browser<br/>React web app<br/>private keys stay here"]
+    subgraph SRV["App server"]
+        CAD["Caddy<br/>HTTPS"]
+        API["Web app and API<br/>FastAPI, pandas"]
+        W["Worker<br/>mail, blockchain, scheduled imports"]
+        NB["Notebook containers<br/>one for each open dataset, no network"]
+        MEM[("Unlocked data<br/>in memory only")]
+        ENC[("Encrypted datasets")]
+        V[("Key vault<br/>wrapped key backups")]
+    end
+    PG[("PostgreSQL 16")]
+    BESU[("Hyperledger Besu<br/>4 nodes")]
+    KMS["Master key<br/>AWS KMS or a file"]
+    S3[("Customer's AWS S3")]
+    MAIL["Mail server"]
+    AI["Claude API<br/>optional"]
+
+    U -->|HTTPS| CAD --> API
+    API --> MEM
+    API --> NB
+    MEM -.->|read-only copy| NB
+    API --> ENC
+    API --> V
+    API --> PG
+    API -->|"import and export"| S3
+    API -->|"column statistics only"| AI
+    API -->|"reads, to check history"| BESU
+    API --> KMS
+    W --> PG
+    W --> ENC
+    W --> V
+    W --> KMS
+    W -->|"scheduled imports"| S3
+    W -->|"writes entries"| BESU
+    W -->|"alerts and key files"| MAIL

@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    actor P as Person
+    participant A as API
+    participant D as Database
+    participant W as Worker
+    participant B as Besu
+    P->>A: Do something, such as accept a dataset
+    A->>D: Save the change and a new ledger entry together
+    A-->>P: Done, without waiting for Besu
+    loop Every few seconds
+        W->>D: Find entries not on the chain yet
+        W->>B: Send them in order
+        B-->>W: Mined
+        W->>D: Save the transaction number
+    end
+    Note over W,B: If Besu is down, entries wait and are sent later

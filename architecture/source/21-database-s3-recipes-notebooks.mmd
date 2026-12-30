@@ -1,0 +1,43 @@
+erDiagram
+    channels ||--o{ s3_connections : connects
+    channels ||--o{ import_schedules : has
+    channels ||--o{ recipes : keeps
+    channels ||--o{ notebooks : keeps
+    s3_connections ||--o{ import_schedules : "is watched by"
+    s3_connections ||--o{ imported_files : "brought in"
+    s3_connections |o--o{ exports : "receives"
+    import_schedules |o--o{ imported_files : found
+    recipes |o--o{ import_schedules : "is used by"
+    imported_files |o--o| peer_data : becomes
+    s3_connections {
+        string id PK
+        string bucket
+        string prefix
+        string role_arn
+        datetime removed_at
+    }
+    import_schedules {
+        string id PK
+        string connection_id FK
+        string recipe_id FK
+        int every_minutes
+        datetime next_run_at
+    }
+    imported_files {
+        string id PK
+        string connection_id FK
+        string dataset_id FK
+        string key
+        string etag
+        string status
+    }
+    recipes {
+        string id PK
+        int layer
+        json steps
+    }
+    notebooks {
+        string id PK
+        string owner_id FK
+        bytes content
+    }

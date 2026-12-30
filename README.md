@@ -22,7 +22,7 @@ A web platform for cleaning and preparing data in three stages, each worked by i
 
 ## Architecture
 
-[Diagrams of the whole system](architecture/README.md): parts, workflow, encryption, blockchain, database, security and deployment.
+[Diagrams of the whole system](architecture): parts, workflow, encryption, blockchain, database, security and deployment.
 
 ## Documentation
 

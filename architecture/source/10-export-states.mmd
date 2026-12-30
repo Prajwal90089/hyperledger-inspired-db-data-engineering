@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Pending: The team that made the data asks
+    Pending --> Rejected: Manager refuses
+    Pending --> Approved: Manager signs
+    Approved --> Completed: Written to S3, or downloaded within 24 hours
+    Approved --> Failed: S3 export did not work
+    Failed --> Approved: Manager tries again
+    Completed --> [*]
+    Rejected --> [*]

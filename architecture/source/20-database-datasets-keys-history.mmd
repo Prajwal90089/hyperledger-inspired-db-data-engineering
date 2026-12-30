@@ -1,0 +1,57 @@
+erDiagram
+    channels ||--o{ peer_data : contains
+    peers ||--o{ peer_data : makes
+    peer_data |o--o{ peer_data : "is made from"
+    peer_data ||--o| handoffs : "is handed over by"
+    peer_data ||--|{ key_records : "is locked by"
+    key_records ||--o{ key_recipients : "is sent to"
+    users ||--o{ key_recipients : "is one of"
+    peer_data ||--o{ key_recovery_requests : "may need"
+    peer_data ||--o{ exports : "leaves by"
+    peer_data |o--o{ work_sessions : "is opened in"
+    channels ||--|{ ledger_blocks : "is recorded in"
+    peer_data {
+        string id PK
+        string project_id FK
+        string parent_id FK
+        string category
+        string data_sha256
+        string storage_path
+        string version_status
+    }
+    handoffs {
+        string id PK
+        string dataset_id FK
+        string from_team FK
+        string to_team FK
+        string status
+        string signature
+    }
+    key_records {
+        string id PK
+        string dataset_id FK
+        string fingerprint
+        string vault_ref
+        string status
+    }
+    key_recipients {
+        string key_id PK,FK
+        string user_id PK,FK
+        datetime sent_at
+    }
+    exports {
+        string id PK
+        string dataset_id FK
+        string destination
+        string status
+        string signature
+    }
+    ledger_blocks {
+        string id PK
+        string project_id FK
+        int index
+        string event
+        string previous_hash
+        string block_hash
+        string tx_hash
+    }

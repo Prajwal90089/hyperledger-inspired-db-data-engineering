@@ -1,0 +1,8 @@
+flowchart LR
+    C["Push to GitHub"] --> T["Code, database and<br/>backend tests, browser journey"]
+    C --> S["Install and update<br/>a fresh test server"]
+    C --> A["Check libraries for<br/>known weaknesses"]
+    T & S & A --> G{"All passed?"}
+    G -->|No| F["Fix it"] --> C
+    G -->|Yes| U["Run update on the server"]
+    U --> B["Back up"] --> I["Install, change tables,<br/>restart"]

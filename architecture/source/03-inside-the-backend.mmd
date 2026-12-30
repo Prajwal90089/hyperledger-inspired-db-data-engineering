@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph E["API: one file for each area"]
+        direction LR
+        ACC[account] ~~~ ADM[admin] ~~~ PRO[projects] ~~~ DAT[datasets] ~~~ IMP[imports] ~~~ WRK[work] ~~~ PRA[practice]
+    end
+    subgraph R["Rules"]
+        direction LR
+        AUTH["auth<br/>who may do what"]
+        SVC["service<br/>save, send keys, export"]
+        QUA["quality<br/>rules for results"]
+        LED["ledger<br/>chain of hashes"]
+    end
+    subgraph D["Working with data"]
+        direction LR
+        WS["workspace<br/>unlocked sessions"]
+        FIL["filters<br/>features, data"]
+        KER["kernel<br/>notebooks"]
+        AIM["ai<br/>assistant"]
+    end
+    subgraph F["Foundations"]
+        direction LR
+        CRY["crypto<br/>AES, RSA, signatures"]
+        VAU["vault<br/>key backups"]
+        MAI["mail<br/>alerts and outbox"]
+        CHA["chain<br/>Besu"]
+        DB["db<br/>tables"]
+    end
+    E --> R
+    E --> D
+    R --> F
+    D --> F
