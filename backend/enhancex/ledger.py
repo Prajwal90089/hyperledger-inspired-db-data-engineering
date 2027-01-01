@@ -59,11 +59,13 @@ def verify_local(blocks: list[LedgerBlock]) -> list[str]:
 
 
 def recorded(blocks: list[LedgerBlock]) -> dict[str, dict]:
-    """What the ledger says about each dataset now: file hashes and key fingerprint."""
+    """What the ledger says about each dataset now: file hashes, key fingerprint, and the keys that were replaced."""
     out: dict[str, dict] = {}
     for b in blocks:
         if b.event in ("DATASET_SAVED", "KEY_ROTATED"):
-            out.setdefault(b.payload["dataset"], {}).update(b.payload)
+            r = out.setdefault(b.payload["dataset"], {"retired": set()})
+            r.update(b.payload)
+            r["retired"].add(b.payload.get("old_fingerprint"))
         elif b.event == "KEY_ISSUED":  # only the first one: later ones pass on a key, they never choose it
-            out.setdefault(b.payload["dataset"], {}).setdefault("key_fingerprint", b.payload["key_fingerprint"])
+            out.setdefault(b.payload["dataset"], {"retired": set()}).setdefault("key_fingerprint", b.payload["key_fingerprint"])
     return out

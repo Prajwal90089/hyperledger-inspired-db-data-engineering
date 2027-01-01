@@ -91,6 +91,14 @@ def backup_key(db: Session, d: Dataset) -> bytes:
     return vault.load_key(d.id, active_key(db, d).vault_ref)
 
 
+def matches_ledger(db: Session, d: Dataset, recorded: dict) -> bool:
+    """Compares a dataset and its current key with what the ledger says, which may be incomplete if someone changed it."""
+    r, fingerprint = recorded.get(d.id, {}), active_key(db, d).fingerprint
+    if fingerprint in r.get("retired", ()):  # a replaced key never returns, even if a newer entry says so
+        return False
+    return (r.get("data_sha256"), r.get("ciphertext_sha256"), r.get("key_fingerprint")) == (d.data_sha256, d.ciphertext_sha256, fingerprint)
+
+
 def check_history(db: Session, d: Dataset):
     """Refuses a dataset whose record differs from the ledger, e.g. when an old file and its replaced key were put back."""
     tip = None
@@ -103,11 +111,10 @@ def check_history(db: Session, d: Dataset):
             print(f"check_history: {type(e).__name__}: {e}")
     # Read after the blockchain: the worker may add blocks there meanwhile, but only ones that are already in the database.
     blocks = db.scalars(select(LedgerBlock).where(LedgerBlock.project_id == d.project_id).order_by(LedgerBlock.index)).all()
-    r = ledger.recorded(blocks).get(d.id, {})
     if (
         ledger.verify_local(blocks)
         or (tip and (tip[0] > len(blocks) or blocks[tip[0] - 1].block_hash != tip[1]))
-        or (r.get("data_sha256"), r.get("ciphertext_sha256"), r.get("key_fingerprint")) != (d.data_sha256, d.ciphertext_sha256, active_key(db, d).fingerprint)
+        or not matches_ledger(db, d, ledger.recorded(blocks))
     ):
         raise HTTPException(409, "This dataset stays locked because its records do not match the project's ledger. Ask your manager to run Check now on the Blockchain tab")
 

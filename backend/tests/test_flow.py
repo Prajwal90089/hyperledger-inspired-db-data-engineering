@@ -194,7 +194,7 @@ def test_old_key_cannot_be_brought_back(project, monkeypatch):
     """Someone with access to the storage and database undoes the replacement of a stolen key."""
     from sqlalchemy import delete
 
-    from enhancex import service
+    from enhancex import crypto, ledger, service
     from enhancex.config import settings
     from enhancex.db import Dataset, KeyRecord, LedgerBlock, SessionLocal
 
@@ -227,6 +227,14 @@ def test_old_key_cannot_be_brought_back(project, monkeypatch):
     with monkeypatch.context() as m:  # the database's own ledger is enough while Besu is down
         m.setattr(s, "chain_rpc_urls", "http://127.0.0.1:1")
         silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 409)
+    # Or they invent an entry that says the old key is the right one again.
+    with SessionLocal() as db:
+        fake = ledger.append(db, w["pid"], "KEY_ROTATED", {"dataset": raw, "old_fingerprint": "", "key_fingerprint": crypto.fingerprint(service.decode_key(old_key)), "ciphertext_sha256": before[1]}).id
+        db.commit()
+    silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 409)
+    with SessionLocal() as db:
+        db.delete(db.get(LedgerBlock, fake))
+        db.commit()
     # A more careful attacker also removes the newest entries, which only the blockchain can show.
     with SessionLocal() as db:
         cut = list(db.scalars(select(LedgerBlock).where(LedgerBlock.project_id == w["pid"], LedgerBlock.index >= start)))
@@ -248,6 +256,22 @@ def test_old_key_cannot_be_brought_back(project, monkeypatch):
         silver.post(f"/datasets/{raw}/unlock", {"key": new_key})
     worker()
     assert w["mgr"].post(f"/projects/{w['pid']}/ledger/verify")["ok"]
+
+
+def test_removed_key_entry_is_reported(project):
+    from enhancex.db import engine
+
+    w = project
+    swap = "update ledger_blocks set event = :b where event = :a and project_id = :p"
+    for a, b in (("KEY_ISSUED", "KEY_USED?"), ("DATASET_SAVED", "SAVED?")):
+        with engine.begin() as c:
+            c.execute(text(swap), {"a": a, "b": b, "p": w["pid"]})
+        problems = w["mgr"].post(f"/projects/{w['pid']}/ledger/verify")["problems"]
+        w["silv"].unlock(w["raw"], 409)
+        with engine.begin() as c:
+            c.execute(text(swap), {"a": b, "b": a, "p": w["pid"]})
+        assert any("database record does not match" in x for x in problems)
+    w["silv"].unlock(w["raw"])
 
 
 def test_project_restored_from_an_old_backup(project, monkeypatch):

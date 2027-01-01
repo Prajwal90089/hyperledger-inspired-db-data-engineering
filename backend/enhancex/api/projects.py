@@ -279,8 +279,8 @@ def verify_ledger(project_id: str, user: User = Depends(current_user), db: Sessi
     recorded, files = ledger.recorded(blocks), 0
     for d in db.scalars(select(Dataset).where(Dataset.project_id == p.id)):
         files += 1
-        r, path = recorded.get(d.id), service.path_of(d)
-        if not r or r["data_sha256"] != d.data_sha256 or r["ciphertext_sha256"] != d.ciphertext_sha256 or r["key_fingerprint"] != service.active_key(db, d).fingerprint:
+        path = service.path_of(d)
+        if not service.matches_ledger(db, d, recorded):
             problems.append(f"{d.name}: the database record does not match the ledger")
         elif not path.exists():
             problems.append(f"{d.name}: the encrypted file is missing")
@@ -289,7 +289,7 @@ def verify_ledger(project_id: str, user: User = Depends(current_user), db: Sessi
             with open(path, "rb") as f:
                 while part := f.read(1024 * 1024):
                     h.update(part)
-            if h.hexdigest() != r["ciphertext_sha256"]:
+            if h.hexdigest() != d.ciphertext_sha256:
                 problems.append(f"{d.name}: the encrypted file was changed")
     return {"ok": not problems, "problems": problems, "blocks": len(blocks), "on_chain": on_chain, "waiting": waiting, "files": files, "contract_address": address}
 
