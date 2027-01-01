@@ -56,3 +56,14 @@ def verify_local(blocks: list[LedgerBlock]) -> list[str]:
             problems.append(f"Block {i}: the link to the previous block is broken")
         previous = b.block_hash
     return problems
+
+
+def recorded(blocks: list[LedgerBlock]) -> dict[str, dict]:
+    """What the ledger says about each dataset now: file hashes and key fingerprint."""
+    out: dict[str, dict] = {}
+    for b in blocks:
+        if b.event in ("DATASET_SAVED", "KEY_ROTATED"):
+            out.setdefault(b.payload["dataset"], {}).update(b.payload)
+        elif b.event == "KEY_ISSUED":  # only the first one: later ones pass on a key, they never choose it
+            out.setdefault(b.payload["dataset"], {}).setdefault("key_fingerprint", b.payload["key_fingerprint"])
+    return out

@@ -276,15 +276,11 @@ def verify_ledger(project_id: str, user: User = Depends(current_user), db: Sessi
         except Exception as e:  # noqa: BLE001 - report an outage instead of failing
             print(f"verify: {type(e).__name__}: {e}")
             problems.append("The blockchain could not be reached, so only the database copy was checked")
-    recorded: dict[str, dict] = {}
-    for b in blocks:
-        if b.event in ("DATASET_SAVED", "KEY_ROTATED"):
-            recorded.setdefault(b.payload["dataset"], {}).update(b.payload)
-    files = 0
+    recorded, files = ledger.recorded(blocks), 0
     for d in db.scalars(select(Dataset).where(Dataset.project_id == p.id)):
         files += 1
         r, path = recorded.get(d.id), service.path_of(d)
-        if not r or r["data_sha256"] != d.data_sha256 or r["ciphertext_sha256"] != d.ciphertext_sha256:
+        if not r or r["data_sha256"] != d.data_sha256 or r["ciphertext_sha256"] != d.ciphertext_sha256 or r["key_fingerprint"] != service.active_key(db, d).fingerprint:
             problems.append(f"{d.name}: the database record does not match the ledger")
         elif not path.exists():
             problems.append(f"{d.name}: the encrypted file is missing")

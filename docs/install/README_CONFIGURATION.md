@@ -39,6 +39,7 @@ AWS credentials come from the server's IAM role. The role needs `sts:AssumeRole`
 | `EX_CHAIN_RPC_URLS` | Ports 8545 and 8546 | Comma-separated. The next one is used if one fails |
 | `EX_CHAIN_WRITER_KEY_FILE` | `var/chain-writer.key` | Signs blockchain entries. **Secret** |
 | `EX_CHAIN_FACTORY_ADDRESS` | | Printed by `enhancex-admin deploy-factory` |
+| `EX_RESTORED_PROJECTS` | | Project IDs, comma-separated. Only after restoring an old backup, see [Backup and restore](../ops/README_BACKUP_RESTORE.md) |
 
 ## Mail
 

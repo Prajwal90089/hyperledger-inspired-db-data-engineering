@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     chain_rpc_urls: str = "http://127.0.0.1:8545,http://127.0.0.1:8546"
     chain_writer_key_file: Path = Path("var/chain-writer.key")
     chain_factory_address: str = ""
+    restored_projects: str = ""  # project IDs restored from an old backup, so their history is behind the blockchain
 
     mail_backend: str = "file"  # file | smtp
     mail_from: str = "EnhanceX <no-reply@localhost>"

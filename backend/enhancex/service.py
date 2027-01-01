@@ -11,8 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import crypto, data, ledger, vault
+from .chain import Chain
 from .config import settings
-from .db import Dataset, Export, KeyRecipient, KeyRecord, Project, S3Connection, Team, TeamMember, User, now
+from .db import Dataset, Export, KeyRecipient, KeyRecord, LedgerBlock, Project, S3Connection, Team, TeamMember, User, now
 from .mail import notify
 
 LAYERS = {1: "Bronze", 2: "Silver", 3: "Gold"}
@@ -90,7 +91,29 @@ def backup_key(db: Session, d: Dataset) -> bytes:
     return vault.load_key(d.id, active_key(db, d).vault_ref)
 
 
-def read_dataset(d: Dataset, key: bytes) -> bytes:
+def check_history(db: Session, d: Dataset):
+    """Refuses a dataset whose record differs from the ledger, e.g. when an old file and its replaced key were put back."""
+    tip = None
+    if settings().chain_enabled and d.project_id not in settings().restored_projects.replace(" ", "").split(","):
+        try:
+            chain = Chain()
+            if address := chain.project_address(d.project_id):
+                tip = chain.tip(address)
+        except Exception as e:  # noqa: BLE001 - people keep working during an outage, with the database's ledger alone
+            print(f"check_history: {type(e).__name__}: {e}")
+    # Read after the blockchain: the worker may add blocks there meanwhile, but only ones that are already in the database.
+    blocks = db.scalars(select(LedgerBlock).where(LedgerBlock.project_id == d.project_id).order_by(LedgerBlock.index)).all()
+    r = ledger.recorded(blocks).get(d.id, {})
+    if (
+        ledger.verify_local(blocks)
+        or (tip and (tip[0] > len(blocks) or blocks[tip[0] - 1].block_hash != tip[1]))
+        or (r.get("data_sha256"), r.get("ciphertext_sha256"), r.get("key_fingerprint")) != (d.data_sha256, d.ciphertext_sha256, active_key(db, d).fingerprint)
+    ):
+        raise HTTPException(409, "This dataset stays locked because its records do not match the project's ledger. Ask your manager to run Check now on the Blockchain tab")
+
+
+def read_dataset(db: Session, d: Dataset, key: bytes) -> bytes:
+    check_history(db, d)
     try:
         body = b"".join(crypto.decrypt_stream(path_of(d), key, d.id))
     except crypto.DecryptionError as e:
@@ -154,7 +177,7 @@ def s3_client(c: S3Connection, company_id: str):
 
 def export_bytes(db: Session, e: Export) -> bytes:
     d = db.get(Dataset, e.dataset_id)
-    return data.to_bytes(data.read_raw(read_dataset(d, backup_key(db, d)), d.file_type), e.format)
+    return data.to_bytes(data.read_raw(read_dataset(db, d, backup_key(db, d)), d.file_type), e.format)
 
 
 def decode_key(b64: str) -> bytes:

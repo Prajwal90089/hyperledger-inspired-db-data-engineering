@@ -20,7 +20,10 @@ A key file alone is not enough: it opens only with the person's own security key
 | Does not match the blockchain | The database history was edited | Treat it as a security incident. Keep a copy, then compare with backups |
 | The encrypted file was changed or is missing | Disk fault or tampering | Restore that file from a backup |
 | Blocks missing from the database | The database is older than the chain | Expected after a restore |
+| Database record does not match the ledger | An old file, key or record was put back | Treat it as a security incident |
 | Could not be reached | Besu is down | See below |
+
+A dataset with such a problem cannot be unlocked or exported. If the history itself was changed, this applies to the whole project.
 
 ## Besu is down
 

@@ -190,6 +190,77 @@ def test_lost_and_stolen_keys(project):
     assert w["mgr"].post(f"/projects/{w['pid']}/ledger/verify")["ok"]
 
 
+def test_old_key_cannot_be_brought_back(project, monkeypatch):
+    """Someone with access to the storage and database undoes the replacement of a stolen key."""
+    from sqlalchemy import delete
+
+    from enhancex import service
+    from enhancex.config import settings
+    from enhancex.db import Dataset, KeyRecord, LedgerBlock, SessionLocal
+
+    w, silver, s = project, project["silv"], settings()
+    raw = w["bron"].call("POST", f"/projects/{w['pid']}/datasets/upload?filename=rollback.csv", 201, content=raw_csv())["id"]
+    old_key = silver.open_key(silver.key_file(raw))
+    with SessionLocal() as db:
+        d, k = db.get(Dataset, raw), service.active_key(db, db.get(Dataset, raw))
+        before = (d.storage_path, d.ciphertext_sha256, k.id, service.path_of(d).read_bytes())
+        start = db.query(LedgerBlock).filter_by(project_id=w["pid"]).count()
+    r = silver.post(f"/datasets/{raw}/recovery-requests", {"kind": "stolen"}, 201)["id"]
+    w["mgr"].post(f"/recovery-requests/{r}/decide", {"approve": True})
+    worker()
+    silver.unlock(raw)
+    worker()
+
+    def put(path, sha, key_id):
+        with SessionLocal() as db:
+            d = db.get(Dataset, raw)
+            now = (d.storage_path, d.ciphertext_sha256, service.active_key(db, d).id)
+            db.get(KeyRecord, now[2]).status = "revoked"
+            db.flush()
+            d.storage_path, d.ciphertext_sha256, db.get(KeyRecord, key_id).status = path, sha, "active"
+            db.commit()
+        return now
+
+    (s.data_dir / before[0]).write_bytes(before[3])
+    now = put(*before[:3])
+    assert "Check now" in silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 409)["detail"]
+    with monkeypatch.context() as m:  # the database's own ledger is enough while Besu is down
+        m.setattr(s, "chain_rpc_urls", "http://127.0.0.1:1")
+        silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 409)
+    # A more careful attacker also removes the newest entries, which only the blockchain can show.
+    with SessionLocal() as db:
+        cut = list(db.scalars(select(LedgerBlock).where(LedgerBlock.project_id == w["pid"], LedgerBlock.index >= start)))
+        rows = [{c.key: getattr(b, c.key) for c in LedgerBlock.__mapper__.column_attrs} for b in cut]
+        db.execute(delete(LedgerBlock).where(LedgerBlock.id.in_([b.id for b in cut])))
+        db.commit()
+    silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 409)
+    # Put everything right again: the new key works, and so does unlocking while Besu is down.
+    with SessionLocal() as db:
+        db.add_all([LedgerBlock(**r) for r in rows])
+        db.commit()
+    put(*now)
+    (s.data_dir / before[0]).unlink()
+    silver.post(f"/datasets/{raw}/unlock", {"key": old_key}, 403)
+    silver.unlock(raw)
+    new_key = silver.open_key(silver.key_file(raw))
+    with monkeypatch.context() as m:
+        m.setattr(s, "chain_rpc_urls", "http://127.0.0.1:1")
+        silver.post(f"/datasets/{raw}/unlock", {"key": new_key})
+    worker()
+    assert w["mgr"].post(f"/projects/{w['pid']}/ledger/verify")["ok"]
+
+
+def test_project_restored_from_an_old_backup(project, monkeypatch):
+    from enhancex.chain import Chain
+    from enhancex.config import settings
+
+    w, real = project, Chain.tip
+    monkeypatch.setattr(Chain, "tip", lambda self, address: (real(self, address)[0] + 1000, "0x"))  # the blockchain is ahead
+    w["silv"].unlock(w["raw"], 409)
+    monkeypatch.setattr(settings(), "restored_projects", f"other, {w['pid']}")
+    w["silv"].unlock(w["raw"])
+
+
 def test_removed_member_loses_access(project):
     w, raw = project, project["raw"]
     team = next(t for t in w["mgr"].get(f"/projects/{w['pid']}")["teams"] if t["layer"] == 2)

@@ -237,7 +237,7 @@ def unlock(dataset_id: str, body: Unlock, user: User = Depends(employee), db: Se
     if not auth.secrets.compare_digest(crypto.fingerprint(key), record.fingerprint):
         raise HTTPException(403, "This key file does not open this dataset. It may have been replaced by a newer one")
     try:
-        df = data.read_raw(service.read_dataset(d, key), d.file_type)
+        df = data.read_raw(service.read_dataset(db, d, key), d.file_type)
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001 - pandas raises many types on broken files

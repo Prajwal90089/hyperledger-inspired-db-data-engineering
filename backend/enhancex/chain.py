@@ -81,6 +81,11 @@ class Chain:
     def height(self, address: str) -> int:
         return self.contract(address).functions.height().call()
 
+    def tip(self, address: str) -> tuple[int, str]:
+        """How many blocks there are, and the hash of the newest, which stands for all of them."""
+        n = self.height(address)
+        return n, "0x" + bytes(self.contract(address).functions.getBlocks(n - 1, 1).call()[0][4]).hex()
+
     def block_hashes(self, address: str) -> list[str]:
         out, page = [], 200
         while True:

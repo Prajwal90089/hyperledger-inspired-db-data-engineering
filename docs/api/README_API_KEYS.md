@@ -10,7 +10,7 @@
 |---|---|---|
 | `POST /datasets/{id}/unlock` | People the key was made for | `key`. Returns `session_id` |
 
-It fails with 403 for the wrong team, the wrong key or a replaced key, and with 422 if the stored file was changed.
+It fails with 403 for the wrong team, the wrong key or a replaced key, with 422 if the stored file was changed, and with 409 if the dataset's record does not match the ledger.
 
 ## Lost and stolen keys
 
